@@ -1,0 +1,14 @@
+{
+  "classes": [
+    "Normal",
+    "Redness"
+  ],
+  "class_to_idx": {
+    "Normal": 0,
+    "Redness": 1
+  },
+  "idx_to_class": {
+    "0": "Normal",
+    "1": "Redness"
+  }
+}

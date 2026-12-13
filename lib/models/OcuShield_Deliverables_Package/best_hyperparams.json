@@ -1,0 +1,9 @@
+{
+  "arch": "efficientnet_b0",
+  "lr": 0.0009762292039672827,
+  "weight_decay": 0.009916805225055648,
+  "dropout": 0.25724009864540864,
+  "label_smoothing": 0.047202612802921,
+  "batch_size": 32,
+  "best_tuning_val_f1": 1.0
+}

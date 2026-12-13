@@ -1,0 +1,527 @@
+OCUSHIELD
+UPDATED SYSTEM REQUIREMENTS, ARCHITECTURE AND IMPLEMENTATION
+Four-Chapter Project Document
+
+Document basis
+--------------
+This document describes the OcuShield Flutter project as it currently exists
+in the codebase after the latest implementation update. It distinguishes implemented
+code from features that depend on device configuration or still require
+physical-device verification. OcuShield is a preventive screening and
+eye-care guidance application. It is not a clinical diagnostic device.
+
+
+CHAPTER 1 — INTRODUCTION
+========================
+
+1.1 Background
+--------------
+OcuShield is an Android-focused mobile application intended to support basic
+eye-care awareness and preventive screening. It combines separate
+left- and right-eye screening, an on-device ONNX model, a saved screening
+history, Tumbling E and Near Vision self-screening, voice assistance,
+language selection, location-based facility search and break reminders.
+
+The application is built with Flutter and Dart. Flutter provides the screens,
+navigation and reactive UI. Riverpod manages application state. Android Java
+code provides platform-specific bridges for ONNX inference, image-quality
+checks, display brightness and repeating break reminders.
+
+1.2 Problem statement
+---------------------
+Users may need an accessible way to review basic eye-care guidance, perform a
+simple camera-based screening, keep a record of screening results and receive
+reminders to rest their eyes. A useful application must avoid reporting a
+result when the required face/eye evidence is missing, must distinguish an
+unavailable result from a normal result, and must explain technical limits
+instead of presenting a screening as a medical diagnosis.
+
+OcuShield addresses this need with a guided workflow. The camera checks for a
+face and the selected eye landmark, validates approximate framing and image
+quality, and then passes the selected eye region to an on-device model.
+Results are saved as user-scoped local records and displayed on the Home and
+History screens.
+
+1.3 Project objectives
+----------------------
+The current project objectives are:
+1. Provide an accessible application flow for language selection, sign-in or
+   sign-up, screening, results, history and eye-care information.
+2. Provide separate left-eye and right-eye screening controls.
+3. Use face landmarks and image-quality checks to reject unsupported or poor
+   captures rather than generating a successful result from an invalid image.
+4. Run the available ONNX redness model locally on Android and expose its
+   Normal/Redness result in the application.
+5. Keep screening history associated with the signed-in Firebase user on the
+   device and present the same saved result consistently on Home and History.
+6. Provide voice output, language persistence, approximate positioning
+   guidance, supported vision self-screening options, nearby facility search
+   and eye-break reminders.
+7. Clearly communicate that these features are preventive and do not replace
+   professional eye care.
+
+1.4 Intended users
+------------------
+The primary user is a person who wants to use basic eye-care guidance and
+preventive screening features on an Android phone. The application includes
+admin screens, but their current dashboard and sample user records are
+demonstration UI and are not connected to a production administration
+backend.
+
+1.5 Scope and boundaries
+------------------------
+In scope:
+- Android application startup, splash/language choice and authentication flow.
+- Camera and gallery-based independent left- and right-eye screening.
+- On-device model inference for the model's Normal/Redness labels.
+- Tumbling E and Near Vision self-screening, recorded without claiming
+  calibrated acuity measurements.
+- Local, user-keyed scan history and its Home/History presentation.
+- English, Urdu, Punjabi, Pashto and Sindhi language choices, with custom
+  right-to-left direction for Urdu, Punjabi, Pashto and Sindhi.
+- Device text-to-speech, approximate face framing, location search and local
+  break reminders.
+
+Out of scope or not established by the current code:
+- Clinical diagnosis, calibrated medical measurements or a validated
+  clinical decision-support claim.
+- Exact camera-to-face distance measurement.
+- A production server API for scans, profiles or admin analytics.
+- Cloud synchronization of scan history through Firestore or Firebase
+  Storage.
+- Guaranteed voice availability for every language on every device.
+
+
+CHAPTER 2 — TECHNICAL BACKGROUND AND SYSTEM REQUIREMENTS
+========================================================
+
+2.1 Technical background
+-----------------------
+Camera screening requires more than detecting a face. OcuShield uses ML Kit
+Face Detection with eye landmarks to locate a face and the selected eye. The
+detector is used for positioning and eye-region selection; it is not itself
+the redness classifier. A separate ONNX model processes a cropped eye image.
+The result is a limited model label, not a medical diagnosis.
+
+Face size and position in a camera frame provide only approximate framing
+guidance. They cannot establish an exact physical distance without suitable
+depth hardware and calibration. The interface therefore guides the user to
+move closer or farther and does not report centimetres.
+
+2.2 Functional requirements and current status
+-----------------------------------------------
+FR-01 — Startup and navigation
+The application shall start at a branded language-selection screen and
+navigate to authentication and the main application using GoRouter.
+Status: Implemented in the Flutter application. Physical launcher/splash
+appearance should be verified on the target Android devices.
+
+FR-02 — Authentication
+The application shall allow users to sign up, sign in, reset a password and
+sign out using Firebase Authentication.
+Status: Firebase Authentication calls are implemented. Firebase is enabled
+only when Android Firebase configuration is present; add the matching
+android/app/google-services.json for a configured Firebase project.
+
+FR-03 — Language and direction
+The user shall be able to select and persist English, Urdu, Punjabi, Pashto
+or Sindhi. Urdu, Punjabi, Pashto and Sindhi shall use right-to-left layout
+direction.
+Status: Language preference persistence and RTL direction are implemented.
+The app has hand-maintained translation maps. Translation coverage is not
+yet complete across every screen and every language; untranslated content
+can still fall back to English.
+
+FR-04 — Independent eye screening
+The user shall scan either eye independently, see each eye's status and
+result separately, repeat either scan, and continue to the other eye after
+the first result.
+Status: Separate eye controls, independent model inference and history
+records, automatic progression after a successful Left Eye scan, and
+per-eye retry/status handling are implemented. The ML Kit detector uses
+anatomically labelled face landmarks, not screen-side position. Uploads
+require a face and the selected eye landmark; isolated eye-only images
+cannot be anatomically verified by this implementation.
+
+FR-05 — Positioning and automatic capture
+The application shall provide approximate move-closer, move-farther,
+alignment and hold-still guidance, then capture after stable positioning.
+Status: Implemented using face-size ratios, face-centre checks, selected-eye
+landmark checks and approximately 2.2 seconds of stable framing. This is
+approximate camera framing, not a distance measurement. Hardware behavior
+has not been verified on a physical phone.
+
+FR-06 — Image quality and model result
+The application shall reject unsupported images, perform image-quality
+checks and run the actual bundled model without generating a dummy result.
+Status: Android native image-quality checks and ONNX inference are present.
+The model returns Normal or Redness detected based on a 0.50 probability
+threshold. The model's clinical validation, provenance and accuracy are not
+established by the application code.
+
+FR-07 — Results and history
+Each completed eye screening or applicable self-screening shall have a
+unique ID, date/time, test type, eye, result, measurement and optional model
+score. A user's records shall be separate from another user's records.
+Status: Records are serialized to SharedPreferences using a key based on the
+Firebase UID. Duplicate IDs are ignored. This is local device storage, not
+cloud synchronization; uninstalling or clearing app data can remove records.
+The Flutter code declares Firestore and Firebase Storage dependencies but
+does not currently implement scan-history reads or writes through them.
+
+FR-08 — Dashboard and classification
+Home and History shall use the same stored model result and classification.
+Status: A shared classifier maps the model's labels, and Home reads the
+latest saved per-eye model records. The supported model labels are limited
+to Normal and Redness detected; no broader severity scale is supplied by
+the model. Screen-time and next-assessment values are not measured by the
+current app and should not be presented as real data.
+
+FR-09 — Voice output
+The application shall apply selected language, voice and speech rate through
+a centralized TTS service and report unavailable language support.
+Status: Device voice discovery, stored voice selection, locale setup and
+speech-rate configuration are implemented. The default configured rate is
+0.5x. Actual language/voice availability depends on the Android TTS engine
+and installed voice data; this requires testing on the target device.
+
+FR-10 — Vision self-screening options
+The user shall select from the supported visual screening tests and review
+the purpose and limitations before starting.
+Status: The responsive selector provides Tumbling E and Near Vision flows.
+Snellen, LogMAR, Color Vision, Contrast Sensitivity and Amsler Grid are
+shown as unavailable because calibrated charts/assets and verified
+methodology are not included. Results are self-reported tiers, not clinical
+acuity scores.
+
+FR-11 — Location and nearby facilities
+The application shall support current GPS location and manual location
+search, show available nearby facilities, calculate distance from
+coordinates and open map directions.
+Status: Location uses Android location permission and Geolocator. Manual
+search uses OpenStreetMap Nominatim; facility search uses Overpass; map
+tiles and directions use external map services. Results depend on network
+access and OpenStreetMap data completeness. No Google Maps API key is used.
+The code does not fabricate a hospital when the service returns no result.
+
+FR-12 — Eye-break reminder
+The user shall be able to start and stop a recurring 20-minute reminder.
+Status: Android AlarmManager, a native receiver and local notifications are
+implemented. The alarm uses an inexact allow-while-idle schedule, so Doze
+mode and manufacturer battery policies may delay delivery. Notification
+permission is required on supported Android versions.
+
+FR-13 — Display adaptation
+The application shall provide text/display settings and adjust brightness
+where Android permits it.
+Status: Font/display preferences and an Android method-channel brightness
+bridge are present. Global brightness requires Android write-settings
+permission; otherwise the native helper applies brightness to the app
+window. Device behavior has not been physically verified.
+
+2.3 Non-functional requirements
+-------------------------------
+- Reliability: invalid face/eye detection or model errors should be surfaced
+  and must not be reported as a successful scan.
+- Privacy: scan history is stored locally under the signed-in user's UID;
+  the inspected code does not upload eye images or scan records to
+  Firestore/Storage.
+- Usability: screening guidance, progress and errors should be visible;
+  scanner controls should remain separate for each eye.
+- Accessibility: provide scalable text, voice output and directional
+  support for right-to-left languages.
+- Performance: image analysis runs locally on Android through a background
+  executor; camera and model performance depend on device resources.
+- Compatibility: Android is the principal target. Some features, including
+  native AI inference, brightness control and repeating reminders, are
+  Android-specific.
+
+2.4 Operating requirements
+--------------------------
+- Android 8.0/API 26 or newer is configured as the minimum SDK.
+- Camera permission is needed for live screening.
+- Location permission and location services are needed for GPS search.
+- Internet access is needed for Firebase services, OpenStreetMap search,
+  map tiles and external directions.
+- Firebase Authentication requires valid Firebase project configuration.
+- Device TTS language/voice data must be installed for the requested
+  spoken language.
+- Notification permission may be required by the Android release in use.
+
+
+CHAPTER 3 — UPDATED SYSTEM ARCHITECTURE AND DESIGN
+==================================================
+
+3.1 Architecture overview
+-------------------------
+OcuShield uses a Flutter client with state-management, service and native
+platform layers. The current architecture can be represented as:
+
+  Flutter UI screens
+       |
+       +-- GoRouter navigation
+       |
+       +-- Riverpod providers and screen state
+       |
+       +-- Dart services
+       |     +-- Firebase bootstrap and Firebase Authentication
+       |     +-- TTS configuration
+       |     +-- notification coordination
+       |     +-- shared screening classification
+       |     +-- location and OpenStreetMap HTTP requests
+       |
+       +-- Local persistence
+       |     +-- SharedPreferences: language, voice, display settings,
+       |         reminder setting, user profile fields and per-user history
+       |
+       +-- Flutter platform plugins
+       |     +-- Camera, image picker, ML Kit face detection,
+       |         Geolocator and notifications
+       |
+       +-- Android Java MethodChannels
+             +-- ONNX model inference
+             +-- image-quality evaluation
+             +-- brightness and permission bridge
+             +-- break-reminder start/stop
+
+3.2 Presentation and routing layer
+----------------------------------
+The application starts from lib/main.dart. It loads SharedPreferences
+before runApp, creates a Riverpod ProviderScope and starts Firebase, TTS and
+notification initialization without blocking the first frame.
+
+lib/core/app_router.dart defines routes for language selection, login,
+the main user shell, scanner, location picker, test selection, Tumbling E,
+Near Vision, results, articles and admin screens. Main visual styling is
+centralized in lib/core/theme.dart. Language strings are currently served from
+lib/core/localization.dart rather than being fully loaded from the JSON
+translation assets.
+
+3.3 State and persistence layer
+-------------------------------
+Riverpod providers in lib/providers/app_providers.dart expose the selected
+language, display settings, voice, speech speed, current user, location,
+reminder state and scan history.
+
+ScanRecord contains:
+- unique record ID;
+- scan date and time;
+- test type;
+- eye designation;
+- model/test result;
+- measurement text;
+- optional numeric model score.
+
+ScanHistoryNotifier loads records from a SharedPreferences key in the form
+scanHistory_<Firebase UID>. It sorts newest records first and ignores a
+second write with an ID already present in the in-memory state. A new scan
+gets a generated scan ID. Authentication and local history are therefore
+connected by Firebase UID, while scan records themselves remain local.
+
+3.4 Screening data flow
+-----------------------
+1. The scanner obtains available cameras and initializes a camera controller.
+2. ML Kit processes live frames or a selected still image and returns named
+   left/right eye landmarks relative to the face.
+3. The scanner selects the larger detected face and checks the requested
+   anatomical eye landmark. A missing face or selected landmark prevents a
+   result from being saved. A paired full-face upload processes each
+   available eye region independently; an undetected eye is marked failed
+   and is not saved as a completed result.
+4. In live mode, face size and centre are used for approximate framing
+   guidance. A visible selected eye and stable face framing are required
+   before automatic capture.
+5. After capture, native image-quality evaluation checks approximate blur
+   and brightness bounds.
+6. The eye crop is passed through a MethodChannel to the Java ONNX engine.
+   The engine orients the image using EXIF, crops and resizes the eye region
+   to 224 x 224, normalizes RGB values, runs
+   assets/models/ocushield_redness_mobile.onnx and calculates the redness
+   probability.
+7. A probability below 0.50 maps to Normal; a probability at or above 0.50
+   maps to Redness detected. Unsupported labels and model failures are
+   rejected rather than replaced by dummy predictions.
+8. Each successful eye result is saved locally under the active Firebase
+   UID. A successful Left Eye scan advances the live scanner to Right Eye.
+   The results screen, Home and History keep the two results separate and
+   use the shared ScreeningClassifier. Missing eyes are Not Measured rather
+   than being treated as an abnormal result.
+
+Uploads require the selected eye's ML Kit landmark. Paired uploads therefore
+support one or both visible eye landmarks, but the currently used face
+detector cannot verify a close-up containing only an isolated eye.
+
+3.5 Supporting service flows
+----------------------------
+Authentication:
+FirebaseBootstrap checks whether Android Firebase options exist and
+initializes Firebase when configured. LoginRegisterScreen uses Firebase
+email/password sign-in, sign-up and password reset. The code does not
+currently implement Firestore profile/scan synchronization.
+
+Voice:
+TtsService serializes configuration changes, caches the active configuration,
+checks available device voices and applies locale, voice and speech rate.
+Language tags are mapped for English, Urdu, Punjabi, Pashto and Sindhi.
+An unsupported language or unavailable voice remains a device limitation
+and must be shown to the user rather than represented as a supported voice.
+
+Location:
+The app obtains a GPS position when allowed, supports manual text search
+through Nominatim, then queries Overpass for nearby hospitals/health
+facilities. Distances are calculated from returned coordinates. Address and
+phone values are shown only when supplied in map data; directions open an
+external map URL.
+
+Reminder:
+The Flutter notification service invokes the Android system channel.
+BreakReminderReceiver stores reminder state and localized notification
+content, schedules the next 20-minute alarm, cancels it when stopped and
+re-arms it after device boot.
+
+Vision self-screening:
+The test selector starts a per-eye Tumbling E or Near Vision flow. Each
+completed test stores an independent local history record. The test tiers
+are based on displayed logical-pixel sizes and user responses; they are not
+physically calibrated and do not produce a medical acuity prescription.
+
+3.6 Android integration and build
+---------------------------------
+The Android application uses Java 17, minimum SDK 26, target SDK 35 and
+compile SDK 36. ONNX Runtime Android 1.19.2 is included for local inference.
+AndroidManifest.xml declares camera, internet, location, notification,
+boot-receiver, image and write-settings permissions. Native integrations
+are registered by MainActivity through method channels:
+com.ocushield.app/ai, com.ocushield.app/system and
+com.ocushield.app/firebase.
+
+The root Gradle build file redirects build outputs to the repository build
+directory and configures repositories/clean. The currently configured
+Gradle, Android Gradle Plugin and Kotlin plugin versions built successfully
+in the latest debug APK build, although Flutter emitted future-support
+compatibility warnings. These versions have not been upgraded as part of
+this documentation.
+
+
+CHAPTER 4 — IMPLEMENTATION, VERIFICATION AND LIMITATIONS
+========================================================
+
+4.1 Implemented screens and features
+------------------------------------
+- Splash/language screen: uses the same OcuShield brand logo as the
+  login/signup screen; the supplied eye emblem remains on the Android native
+  splash. Language selection and prepared welcome speech remain available.
+- Authentication screen: Firebase email/password sign-in, sign-up and
+  password reset when Firebase is configured; signup age/gender controls
+  stack on narrow layouts to avoid horizontal overflow.
+- Home screen: latest saved per-eye model results, overall status derived
+  from those saved results, latest scan information and eye-break controls.
+- Scanner: live camera/gallery selection, separate Left Eye/Right Eye
+  controls and status cards, automatic progression after Left Eye completes,
+  per-eye retries, front/rear camera switching, named face landmarks,
+  approximate position and zoom guidance, quality checks and model inference.
+- Results: independent Left Eye and Right Eye model results, preventive
+  guidance and a Not Measured state for missing data.
+- History: per-user local records, eye filters and a graph only when saved
+  records contain numeric scores.
+- Library/article reader: six longer, source-cited eye-care guides with
+  original non-diagnostic illustrations, tappable references and TTS.
+  Full article text is available in English and Urdu; other locales show a
+  clear English-fallback notice.
+- Vision test selector: Tumbling E and Near Vision are available, with
+  independent eye selection and history records; other
+  uncalibrated tests are visible but disabled with an explanation.
+- Printed-text OCR feature: removed from navigation, routing, screen code,
+  localization strings and dependencies.
+- Location picker: GPS/manual search, map, nearby facilities, available
+  addresses/phone numbers, computed distances and external directions.
+- Profile/settings: language, text size/display options, voice list,
+  speech rate and scanner/location preferences.
+- Admin routes: dashboard and user-folder screens exist, but sample users
+  and metrics are hard-coded demonstration data rather than live backend
+  analytics.
+
+4.2 Verification performed
+--------------------------
+The following checks were run during the latest code update:
+- `dart format` on the changed Dart files: passed.
+- `flutter analyze`: passed with no issues.
+- `flutter test`: passed, including three overall-classification cases
+  covering unmeasured, partial and valid two-eye results.
+- `flutter build apk --debug`: passed and produced
+  `build/app/outputs/flutter-apk/app-debug.apk`; the latest build including
+  the splash image completed successfully.
+
+Flutter reported future-support warnings for the configured Gradle 9.3.1,
+Android Gradle Plugin 9.1.1 and Kotlin 2.4.10 versions, but the build
+completed. A successful build verifies compilation; it does not prove
+correct operation on a physical phone.
+
+4.3 Verification still required on Android hardware
+---------------------------------------------------
+The following require a real device and have not been claimed as
+successfully tested:
+- granting camera permission and verifying both physical cameras;
+- left- and right-eye landmark detection and the stability/capture timing;
+- upload rejection for isolated-eye, blurry, dark or glared images;
+- validating the ONNX model's predictions against an approved test set;
+- checking installed Urdu/Punjabi/Pashto/Sindhi TTS voices and real speech
+  rate changes;
+- checking brightness permission and app-window fallback behavior;
+- receiving reminders under notification permission, Doze and vendor
+  battery restrictions;
+- GPS, manual location search and live OpenStreetMap/Overpass responses;
+- image-upload behavior with both eyes, one visible eye, missing landmarks,
+  blurred images and poor lighting.
+
+4.4 Known limitations and outstanding work
+------------------------------------------
+1. OcuShield is a preventive screening tool. The current ONNX output is
+   limited to Normal and Redness detected. Model training provenance,
+   clinical validation, sensitivity and specificity are not documented by
+   the application code. Results must not be presented as diagnoses.
+2. Eye detection depends on ML Kit finding a face and the selected eye
+   landmark. The detector is not designed to validate a cropped,
+   isolated-eye image.
+3. Near/far guidance is based on approximate face size and position. It
+   does not measure centimetres or physical distance.
+4. Screening history is local to the device and keyed by Firebase UID.
+   Firestore and Firebase Storage are dependencies but are not currently
+   used to synchronize these records.
+5. The admin interface contains demo records and metrics and must not be
+   treated as production analytics or real user data.
+6. Localization is incomplete in some screens and translation maps.
+   Material framework widgets may use English framework localization when a
+   selected locale is unsupported by the framework; custom app text and
+   direction are handled separately.
+7. Device TTS language support depends on installed engine voice data.
+   The app cannot guarantee an Urdu or regional-language voice is present.
+8. The face-landmark detector cannot verify an isolated eye-only close-up.
+   The upload flow requires a detectable face and the selected named eye
+   landmark; no result is saved for a missing landmark.
+9. Near Vision and Tumbling E use uncalibrated logical-pixel display tiers
+   and user responses. They do not provide a clinical acuity score.
+10. OpenStreetMap results depend on community-maintained data and public
+   service availability. Missing facilities, addresses or phone numbers
+   are possible; no fake entries should be substituted.
+11. Android repeating alarms are inexact and can be delayed by power-saving
+    behavior. Exact delivery is not guaranteed.
+
+4.5 Configuration and deployment checklist
+------------------------------------------
+- Add a Firebase project configuration file at
+  android/app/google-services.json to enable Firebase Authentication.
+- Enable email/password sign-in in the Firebase console.
+- Confirm camera, location and notification permissions on the test device.
+- Install the desired language voice data in Android Text-to-speech settings.
+- Test external network access for Nominatim, Overpass, map tiles and
+  directions; public OpenStreetMap services do not provide guaranteed
+  uptime.
+- Keep the bundled ONNX model at
+  assets/models/ocushield_redness_mobile.onnx and verify its version and
+  validation results before any release.
+- Perform physical-device acceptance tests for camera, model, voice,
+  reminders, location and brightness before describing those behaviors
+  as field-verified.
+
+END OF DOCUMENT

@@ -1,0 +1,35 @@
+{
+  "project": "OcuShield",
+  "task": "Binary Ocular Redness Detection (Normal vs. Redness)",
+  "architecture": "efficientnet_b0",
+  "input_shape": [
+    1,
+    3,
+    224,
+    224
+  ],
+  "color_order": "RGB",
+  "normalize_mean": [
+    0.485,
+    0.456,
+    0.406
+  ],
+  "normalize_std": [
+    0.229,
+    0.224,
+    0.225
+  ],
+  "classes": [
+    "Normal",
+    "Redness"
+  ],
+  "test_metrics": {
+    "Accuracy": 0.9946,
+    "Sensitivity (Redness Recall)": 1.0,
+    "Specificity (Normal Recall)": 0.9898,
+    "ROC-AUC": 0.9998,
+    "PR-AUC": 0.9997
+  },
+  "onnx_file": "ocushield_redness_mobile.onnx",
+  "onnx_size_mb": 15.7
+}

@@ -1,0 +1,394 @@
+{
+  "en": {
+    "digital_strain": {
+      "visualCaption": "A teaching diagram only. Digital eye strain has no unique visible appearance; eyes may look normal, and a photo cannot diagnose it.",
+      "sections": [
+        {
+          "heading": "What it is",
+          "body": "Digital eye strain (also called computer vision syndrome) is a group of temporary eye and body symptoms that can happen during long, uninterrupted screen or other close work. It is not one single disease, and ordinary screen use has not been shown to permanently damage healthy eyes."
+        },
+        {
+          "heading": "Common symptoms",
+          "body": "People may notice tired or aching eyes, dryness, burning or a gritty feeling, watering, temporary blur, headache, or neck and shoulder discomfort. Symptoms differ between people. Redness can occur for many reasons and is not proof of digital eye strain."
+        },
+        {
+          "heading": "Why it happens",
+          "body": "Long periods of near focusing and fewer or incomplete blinks can let the tear film on the eye surface evaporate more quickly. Glare, reflections, text that is difficult to read, a screen that is too bright for the room, poor posture, or an uncorrected vision problem may add discomfort."
+        },
+        {
+          "heading": "What may help",
+          "body": "Take regular short breaks; the 20-20-20 reminder is one practical option. Blink fully and often, make text comfortably readable, reduce reflections, and adjust screen brightness to suit the room. A desktop screen about an arm's length away (roughly 20–26 inches) with your gaze slightly downward is a commonly recommended starting point. If dryness continues, ask an eye-care professional or pharmacist whether lubricating drops are suitable for you."
+        },
+        {
+          "heading": "When to get advice",
+          "body": "Arrange an eye examination if symptoms keep returning, persist after changing your work habits, or interfere with daily activities. Seek urgent care for significant eye pain, sudden vision changes, or a red, painful eye while wearing contact lenses. These symptoms can have causes unrelated to screens."
+        }
+      ],
+      "sources": [
+        {
+          "title": "American Academy of Ophthalmology — Computers, Digital Devices and Eye Strain",
+          "url": "https://www.aao.org/eye-health/tips-prevention/computer-usage"
+        }
+      ]
+    },
+    "ocular_redness": {
+      "visualCaption": "Redness is a sign, not a diagnosis. This symbolic eye icon does not show how a particular condition must look.",
+      "sections": [
+        {
+          "heading": "What redness means",
+          "body": "A red or pink-looking white of the eye means surface blood vessels are more visible. Redness alone cannot identify its cause; several different problems can look similar and need different care."
+        },
+        {
+          "heading": "Possible causes and other symptoms",
+          "body": "Causes include dry eye, allergy, irritation, a small surface blood vessel, a foreign body, eyelid inflammation, or conjunctivitis (pink eye). Conjunctivitis may also cause itching, watering, swelling, a gritty feeling, or discharge. Viral and bacterial conjunctivitis can spread to others; allergy-related redness is not contagious."
+        },
+        {
+          "heading": "Safer steps",
+          "body": "Avoid rubbing your eyes and wash your hands. Do not share towels, eye drops, contact lenses, or eye makeup. If you have redness with contact lenses, stop wearing them and seek prompt professional advice, especially if there is pain or blurred vision. Do not use someone else's prescription drops or try to diagnose the cause from a photo."
+        },
+        {
+          "heading": "Get urgent help",
+          "body": "Seek urgent medical help for a very painful red eye, sudden or reduced vision, strong light sensitivity, a serious injury or something stuck in the eye, chemical exposure, or a red painful eye in a contact-lens wearer. For a chemical splash, rinse the eye continuously with clean, not-hot water for at least 20 minutes while arranging emergency care. Newborns with red eyes need prompt medical assessment."
+        },
+        {
+          "heading": "If symptoms are mild",
+          "body": "A mild, painless red eye with normal vision may settle, but get advice if it persists, worsens, has sticky discharge, or worries you. A clinician can assess the cause and recommend appropriate treatment."
+        }
+      ],
+      "sources": [
+        {
+          "title": "CDC — About Pink Eye",
+          "url": "https://www.cdc.gov/conjunctivitis/about/index.html"
+        },
+        {
+          "title": "NHS — Red Eye",
+          "url": "https://www.nhs.uk/symptoms/red-eye/"
+        },
+        {
+          "title": "NHS — Eye Injuries",
+          "url": "https://www.nhs.uk/conditions/eye-injuries/"
+        },
+        {
+          "title": "CDC — How to Prevent Pink Eye",
+          "url": "https://www.cdc.gov/conjunctivitis/prevention/index.html"
+        }
+      ]
+    },
+    "break_rule": {
+      "visualCaption": "A simple reminder for a distance break; it is not a medical test or a guarantee against symptoms.",
+      "sections": [
+        {
+          "heading": "The reminder",
+          "body": "Every 20 minutes, look at something about 20 feet (6 metres) away for at least 20 seconds. The distance is approximate; choose a safe, comfortable far-away target."
+        },
+        {
+          "heading": "Why take a break",
+          "body": "Sustained close work can make focusing feel tiring, and people often blink less while concentrating on screens. Looking away changes the focusing task; blinking helps refresh the eye's tear film. The reminder is a practical habit, not proof that eye strain is prevented or treated."
+        },
+        {
+          "heading": "Make it useful",
+          "body": "Set a gentle timer if helpful. During the pause, look away from the screen, blink normally, relax your shoulders, and change posture. Also take longer breaks during extended work and adjust the screen, lighting, and text size."
+        },
+        {
+          "heading": "If discomfort continues",
+          "body": "Breaks may not address every cause, such as dry eye or an uncorrected prescription. Arrange an eye examination if blur, pain, headaches, or discomfort persists or affects everyday activities."
+        }
+      ],
+      "sources": [
+        {
+          "title": "American Academy of Ophthalmology — Computers, Digital Devices and Eye Strain",
+          "url": "https://www.aao.org/eye-health/tips-prevention/computer-usage"
+        }
+      ]
+    },
+    "dry_eye": {
+      "visualCaption": "The eye icon is a simplified illustration. Dry eye is assessed from symptoms and an eye examination, not by comparing photos.",
+      "sections": [
+        {
+          "heading": "What dry eye is",
+          "body": "Dry eye can happen when the eyes do not make enough tears, tears evaporate too quickly, or the tears do not keep the eye surface comfortably lubricated. A clinician may need to examine the eye and tear film to determine what is happening."
+        },
+        {
+          "heading": "Common symptoms",
+          "body": "Symptoms can include a dry, scratchy or gritty feeling, stinging or burning, redness, watery eyes, light sensitivity, and vision that blurs temporarily. Symptoms can vary and do not confirm dry eye on their own."
+        },
+        {
+          "heading": "Things that may contribute",
+          "body": "Age, some health conditions or medicines, contact lenses, smoke, wind, dry air, air conditioning, and long periods of screen or close work may contribute or make symptoms worse. Screen use can reduce blinking, which may let tears evaporate faster."
+        },
+        {
+          "heading": "Comfort measures",
+          "body": "Take screen breaks and blink fully; avoid smoke and direct airflow; consider a clean humidifier if indoor air is dry. Over-the-counter artificial tears help some people with mild symptoms, but ask a clinician or pharmacist what is appropriate, especially if you need drops often or wear contact lenses. Do not start prescription or steroid drops without medical advice."
+        },
+        {
+          "heading": "When to seek care",
+          "body": "Talk with an eye-care professional if symptoms persist, affect daily tasks, or keep returning. Significant pain, light sensitivity, sudden vision changes, or a red painful eye with contact lenses needs prompt assessment. Severe, untreated dry eye can sometimes harm the cornea, so ongoing symptoms should not be ignored."
+        }
+      ],
+      "sources": [
+        {
+          "title": "National Eye Institute — Dry Eye",
+          "url": "https://www.nei.nih.gov/eye-health-information/eye-conditions-and-diseases/dry-eye"
+        },
+        {
+          "title": "American Academy of Ophthalmology — Computers, Digital Devices and Eye Strain",
+          "url": "https://www.aao.org/eye-health/tips-prevention/computer-usage"
+        }
+      ]
+    },
+    "screen_ergonomics": {
+      "visualCaption": "A workstation diagram is a starting point only. Comfort and appropriate setup vary by person and task.",
+      "sections": [
+        {
+          "heading": "Distance and height",
+          "body": "For a desktop computer, the American Academy of Ophthalmology suggests starting at about 25 inches (roughly an arm's length) from the screen, with the eyes looking slightly downward. Adjust the setup so text is easy to read without leaning forward or holding an uncomfortable posture."
+        },
+        {
+          "heading": "Lighting and readability",
+          "body": "Reduce reflections from windows and overhead lights. Set screen brightness to a comfortable level for the room, increase text size when needed, and keep the display clean. Avoid placing a bright screen against a much darker background where possible."
+        },
+        {
+          "heading": "Posture and breaks",
+          "body": "Keep your head and neck relaxed, shoulders lowered, and the screen directly in front of you. Take regular breaks, look into the distance, blink fully, and vary tasks. A good desk setup can improve comfort, but it does not diagnose or prevent every eye condition."
+        },
+        {
+          "heading": "Vision correction",
+          "body": "If you squint, lean close, or experience recurring blur or headaches, arrange an eye examination. Use the prescription recommended for your task. Blue-light-filter products are not a substitute for correcting an eye condition or improving ergonomics."
+        }
+      ],
+      "sources": [
+        {
+          "title": "American Academy of Ophthalmology — Computers, Digital Devices and Eye Strain",
+          "url": "https://www.aao.org/eye-health/tips-prevention/computer-usage"
+        }
+      ]
+    },
+    "eye_exam": {
+      "visualCaption": "A screening app cannot replace an eye examination. Many eye conditions may have no early symptoms.",
+      "sections": [
+        {
+          "heading": "Routine eye care",
+          "body": "How often someone needs an eye examination depends on age, health, symptoms, family history, and other risk factors. Follow the schedule recommended by an eye-care professional. A vision screening or a normal-looking eye does not rule out every eye disease."
+        },
+        {
+          "heading": "Book an appointment",
+          "body": "Arrange a professional assessment for persistent or recurring blur, eye discomfort, redness, dry-eye symptoms, trouble with daily tasks, or a change in your usual vision. Mention contact-lens use, medicines, health conditions, and when symptoms began."
+        },
+        {
+          "heading": "Urgent symptoms",
+          "body": "Seek urgent care for sudden vision loss or change, severe eye pain, strong light sensitivity, an eye injury or chemical splash, or a red painful eye while wearing contact lenses. Do not wait for an app screening to assess these symptoms."
+        },
+        {
+          "heading": "What an exam can do",
+          "body": "A comprehensive eye exam can assess vision and check for eye problems that may not be noticeable to you. OcuShield provides limited preventive screening information only; it cannot diagnose, prescribe, or determine how often you personally need an exam."
+        }
+      ],
+      "sources": [
+        {
+          "title": "National Eye Institute — Get a Dilated Eye Exam",
+          "url": "https://www.nei.nih.gov/eye-health-information/healthy-vision/finding-eye-doctor/get-dilated-eye-exam"
+        },
+        {
+          "title": "NHS — Red Eye",
+          "url": "https://www.nhs.uk/symptoms/red-eye/"
+        }
+      ]
+    }
+  },
+  "ur": {
+    "digital_strain": {
+      "visualCaption": "یہ صرف تعلیمی خاکہ ہے۔ ڈیجیٹل آئی اسٹرین کی کوئی مخصوص ظاہری شکل نہیں؛ آنکھیں بظاہر معمول کے مطابق بھی لگ سکتی ہیں، اور تصویر سے تشخیص نہیں ہوتی۔",
+      "sections": [
+        {
+          "heading": "یہ کیا ہے؟",
+          "body": "ڈیجیٹل آئی اسٹرین (جسے کمپیوٹر وژن سنڈروم بھی کہا جاتا ہے) اسکرین یا قریب کا کام مسلسل اور طویل وقت کرنے کے دوران ہونے والی عارضی آنکھوں اور جسمانی علامات کا مجموعہ ہے۔ یہ ایک واحد بیماری نہیں، اور عام اسکرین استعمال سے صحت مند آنکھوں کو مستقل نقصان ہونے کا ثبوت نہیں۔"
+        },
+        {
+          "heading": "عام علامات",
+          "body": "آنکھوں میں تھکن یا درد، خشکی، جلن، ریت جیسا احساس، پانی آنا، عارضی دھندلا پن، سر درد یا گردن اور کندھوں میں تکلیف ہو سکتی ہے۔ ہر شخص کی علامات مختلف ہو سکتی ہیں۔ سرخی کی کئی وجوہات ہوتی ہیں؛ یہ ڈیجیٹل آئی اسٹرین کی تصدیق نہیں۔"
+        },
+        {
+          "heading": "یہ کیوں ہوتا ہے؟",
+          "body": "قریب کی چیز پر دیر تک نظر مرکوز رکھنے اور پلکیں کم یا ادھوری جھپکنے سے آنکھ کی سطح پر آنسوؤں کی تہہ جلد خشک ہو سکتی ہے۔ اسکرین کی چمک، عکس، چھوٹا متن، کمرے کے مقابلے میں بہت روشن اسکرین، غلط نشست یا نظر کا ایسا مسئلہ جس کی اصلاح نہ ہوئی ہو، تکلیف بڑھا سکتے ہیں۔"
+        },
+        {
+          "heading": "کیا مدد کر سکتا ہے؟",
+          "body": "باقاعدہ مختصر وقفے لیں؛ 20-20-20 اصول ایک آسان یاددہانی ہے۔ پلکیں پوری اور باقاعدگی سے جھپکائیں، متن پڑھنے کے قابل رکھیں، عکس کم کریں اور کمرے کے مطابق اسکرین کی روشنی رکھیں۔ کمپیوٹر اسکرین تقریباً بازو کے فاصلے (تقریباً 20–26 انچ) پر اور نظر قدرے نیچے رکھنا ایک عام ابتدائی رہنمائی ہے۔ خشکی برقرار رہے تو مناسب مصنوعی آنسوؤں کے بارے میں آنکھوں کے ماہر یا فارماسسٹ سے مشورہ کریں۔"
+        },
+        {
+          "heading": "کب مشورہ لیں؟",
+          "body": "اگر علامات بار بار ہوں، عادات بدلنے کے بعد بھی برقرار رہیں یا روزمرہ کام متاثر کریں تو آنکھوں کا معائنہ کروائیں۔ نمایاں درد، اچانک نظر میں تبدیلی، یا کانٹیکٹ لینز کے ساتھ سرخ اور دردناک آنکھ میں فوری طبی مشورہ لیں۔ ان علامات کی وجہ اسکرین کے علاوہ بھی ہو سکتی ہے۔"
+        }
+      ],
+      "sources": [
+        {
+          "title": "American Academy of Ophthalmology — Computers, Digital Devices and Eye Strain",
+          "url": "https://www.aao.org/eye-health/tips-prevention/computer-usage"
+        }
+      ]
+    },
+    "ocular_redness": {
+      "visualCaption": "سرخی ایک علامت ہے، تشخیص نہیں۔ یہ علامتی آنکھ کسی خاص بیماری کی لازمی شکل نہیں دکھاتی۔",
+      "sections": [
+        {
+          "heading": "آنکھ کی سرخی کا مطلب",
+          "body": "آنکھ کی سفیدی کا سرخ یا گلابی دکھائی دینا عموماً سطح کی باریک خون کی نالیوں کے نمایاں ہونے سے ہوتا ہے۔ صرف سرخی سے وجہ معلوم نہیں ہوتی؛ کئی مختلف مسائل ایک جیسے دکھائی دے سکتے ہیں اور ان کی دیکھ بھال بھی مختلف ہو سکتی ہے۔"
+        },
+        {
+          "heading": "ممکنہ وجوہات اور دوسری علامات",
+          "body": "وجوہات میں خشک آنکھ، الرجی، جلن، سطح کی باریک رگ پھٹنا، آنکھ میں بیرونی ذرہ، پلکوں کی سوزش یا آشوبِ چشم شامل ہیں۔ آشوبِ چشم کے ساتھ خارش، پانی، سوجن، ریت جیسا احساس یا رطوبت ہو سکتی ہے۔ وائرل اور بیکٹیریا سے ہونے والا آشوبِ چشم دوسروں تک پھیل سکتا ہے؛ الرجی والی سرخی متعدی نہیں۔"
+        },
+        {
+          "heading": "محفوظ احتیاط",
+          "body": "آنکھ نہ رگڑیں اور ہاتھ دھوئیں۔ تولیہ، آئی ڈراپس، کانٹیکٹ لینز یا آنکھوں کا میک اپ دوسروں کے ساتھ استعمال نہ کریں۔ کانٹیکٹ لینز کے ساتھ سرخی ہو تو لینز اتار دیں اور جلد طبی مشورہ لیں، خصوصاً درد یا دھندلا پن ہونے پر۔ کسی اور کے نسخے کے قطرے استعمال نہ کریں اور تصویر دیکھ کر وجہ خود طے نہ کریں۔"
+        },
+        {
+          "heading": "فوری طبی مدد کب لیں؟",
+          "body": "بہت دردناک سرخ آنکھ، اچانک یا کم ہوتی نظر، روشنی سے شدید تکلیف، آنکھ پر چوٹ یا اس میں پھنسی چیز، کیمیکل پڑنے، یا کانٹیکٹ لینز پہننے والے کی سرخ دردناک آنکھ میں فوراً طبی مدد لیں۔ کیمیکل پڑنے پر صاف، غیر گرم پانی سے کم از کم 20 منٹ آنکھ مسلسل دھوئیں اور ساتھ ہی ہنگامی طبی مدد کا انتظام کریں۔ نوزائیدہ بچے کی سرخ آنکھ کا فوری طبی معائنہ ضروری ہے۔"
+        },
+        {
+          "heading": "اگر علامات ہلکی ہوں",
+          "body": "ہلکی، بغیر درد کی سرخی اور معمول کی نظر خود بہتر ہو سکتی ہے، لیکن اگر سرخی برقرار رہے، بڑھے، چپچپی رطوبت ہو یا آپ پریشان ہوں تو مشورہ لیں۔ ماہر وجہ کا جائزہ لے کر مناسب علاج بتا سکتا ہے۔"
+        }
+      ],
+      "sources": [
+        {
+          "title": "CDC — About Pink Eye",
+          "url": "https://www.cdc.gov/conjunctivitis/about/index.html"
+        },
+        {
+          "title": "NHS — Red Eye",
+          "url": "https://www.nhs.uk/symptoms/red-eye/"
+        },
+        {
+          "title": "NHS — Eye Injuries",
+          "url": "https://www.nhs.uk/conditions/eye-injuries/"
+        },
+        {
+          "title": "CDC — How to Prevent Pink Eye",
+          "url": "https://www.cdc.gov/conjunctivitis/prevention/index.html"
+        }
+      ]
+    },
+    "break_rule": {
+      "visualCaption": "یہ دور دیکھنے کی یاددہانی ہے؛ یہ طبی ٹیسٹ نہیں اور علامات سے بچاؤ کی ضمانت نہیں۔",
+      "sections": [
+        {
+          "heading": "یہ اصول کیا ہے؟",
+          "body": "ہر 20 منٹ بعد تقریباً 20 فٹ (6 میٹر) دور کسی چیز کو کم از کم 20 سیکنڈ دیکھیں۔ فاصلہ اندازاً ہے؛ دور موجود کسی محفوظ اور آرام دہ چیز کو دیکھیں۔"
+        },
+        {
+          "heading": "وقفہ کیوں لیں؟",
+          "body": "قریب کا کام مسلسل کرنے سے فوکس کرنے میں تھکن محسوس ہو سکتی ہے، اور اسکرین پر توجہ کے دوران لوگ اکثر کم پلکیں جھپکاتے ہیں۔ دور دیکھنے سے فوکس کا کام بدلتا ہے؛ پلک جھپکنے سے آنکھ کی آنسوؤں والی تہہ تازہ رہتی ہے۔ یہ عملی عادت ہے، اس بات کا ثبوت نہیں کہ آنکھوں کی ہر تکلیف رک جائے گی۔"
+        },
+        {
+          "heading": "اسے مفید بنائیں",
+          "body": "ضرورت ہو تو نرم یاددہانی والا ٹائمر لگائیں۔ وقفے میں اسکرین سے نظر ہٹائیں، معمول کے مطابق پلکیں جھپکائیں، کندھے ڈھیلے کریں اور نشست بدلیں۔ طویل کام کے دوران بڑے وقفے بھی لیں اور اسکرین، روشنی اور متن کی جسامت درست رکھیں۔"
+        },
+        {
+          "heading": "تکلیف جاری رہے تو",
+          "body": "وقفے ہر وجہ کا حل نہیں، مثلاً خشک آنکھ یا چشمے کے غلط نمبر کا نہیں۔ اگر دھندلا پن، درد، سر درد یا تکلیف برقرار رہے یا روزمرہ کام متاثر ہوں تو آنکھوں کا معائنہ کروائیں۔"
+        }
+      ],
+      "sources": [
+        {
+          "title": "American Academy of Ophthalmology — Computers, Digital Devices and Eye Strain",
+          "url": "https://www.aao.org/eye-health/tips-prevention/computer-usage"
+        }
+      ]
+    },
+    "dry_eye": {
+      "visualCaption": "یہ آنکھ کا سادہ تعلیمی خاکہ ہے۔ خشک آنکھ کا اندازہ علامات اور معائنے سے لگایا جاتا ہے، تصاویر کا موازنہ کر کے نہیں۔",
+      "sections": [
+        {
+          "heading": "خشک آنکھ کیا ہے؟",
+          "body": "خشک آنکھ اس وقت ہو سکتی ہے جب آنکھیں کافی آنسو نہ بنائیں، آنسو بہت جلد خشک ہو جائیں، یا آنسو آنکھ کی سطح کو مناسب نمی نہ دے سکیں۔ وجہ جاننے کے لیے ماہر کو آنکھ اور آنسوؤں کی تہہ کا معائنہ کرنا پڑ سکتا ہے۔"
+        },
+        {
+          "heading": "عام علامات",
+          "body": "خشکی، خراش یا ریت جیسا احساس، چبھن یا جلن، سرخی، پانی آنا، روشنی سے حساسیت اور عارضی دھندلا پن ہو سکتا ہے۔ علامات ہر شخص میں مختلف ہیں اور صرف ان سے خشک آنکھ کی تصدیق نہیں ہوتی۔"
+        },
+        {
+          "heading": "کون سی چیزیں اثر ڈال سکتی ہیں؟",
+          "body": "عمر، کچھ بیماریوں یا دواؤں، کانٹیکٹ لینز، دھواں، ہوا، خشک موسم، ایئر کنڈیشننگ اور طویل اسکرین یا قریب کے کام سے علامات بڑھ سکتی ہیں۔ اسکرین دیکھتے وقت پلکیں کم جھپکنے سے آنسو جلد خشک ہو سکتے ہیں۔"
+        },
+        {
+          "heading": "آرام کے لیے احتیاط",
+          "body": "اسکرین سے وقفے لیں اور پلکیں پوری جھپکائیں؛ دھوئیں اور براہِ راست پنکھے یا ایئر کنڈیشنر کی ہوا سے بچیں؛ کمرے کی ہوا خشک ہو تو صاف humidifier استعمال کرنے پر غور کریں۔ ہلکی علامات میں بغیر نسخے کے مصنوعی آنسو کچھ لوگوں کو فائدہ دیتے ہیں، مگر بار بار قطرے درکار ہوں یا کانٹیکٹ لینز استعمال کرتے ہوں تو پہلے ماہر یا فارماسسٹ سے پوچھیں۔ طبی مشورے کے بغیر نسخے یا سٹیرائڈ قطرے شروع نہ کریں۔"
+        },
+        {
+          "heading": "کب طبی مشورہ لیں؟",
+          "body": "اگر علامات برقرار رہیں، روزمرہ کام میں رکاوٹ بنیں یا بار بار واپس آئیں تو آنکھوں کے ماہر سے بات کریں۔ شدید درد، روشنی سے تکلیف، اچانک نظر میں تبدیلی، یا کانٹیکٹ لینز کے ساتھ سرخ دردناک آنکھ کا جلد معائنہ ضروری ہے۔ شدید اور علاج نہ ہونے والی خشکی کبھی کبھار قرنیہ کو نقصان پہنچا سکتی ہے، اس لیے مسلسل علامات نظرانداز نہ کریں۔"
+        }
+      ],
+      "sources": [
+        {
+          "title": "National Eye Institute — Dry Eye",
+          "url": "https://www.nei.nih.gov/eye-health-information/eye-conditions-and-diseases/dry-eye"
+        },
+        {
+          "title": "American Academy of Ophthalmology — Computers, Digital Devices and Eye Strain",
+          "url": "https://www.aao.org/eye-health/tips-prevention/computer-usage"
+        }
+      ]
+    },
+    "screen_ergonomics": {
+      "visualCaption": "کام کرنے کی جگہ کا یہ خاکہ صرف ابتدائی رہنمائی ہے؛ آرام دہ ترتیب شخص اور کام کے مطابق مختلف ہو سکتی ہے۔",
+      "sections": [
+        {
+          "heading": "فاصلہ اور اونچائی",
+          "body": "ڈیسک ٹاپ کمپیوٹر کے لیے American Academy of Ophthalmology تقریباً 25 انچ (بازو کے فاصلے کے قریب) سے آغاز اور نظر قدرے نیچے رکھنے کا مشورہ دیتی ہے۔ ترتیب ایسی کریں کہ آگے جھکے بغیر اور گردن کو تکلیف دیے بغیر متن پڑھ سکیں۔"
+        },
+        {
+          "heading": "روشنی اور پڑھنے میں آسانی",
+          "body": "کھڑکیوں اور اوپر کی لائٹس کے عکس کم کریں۔ کمرے کے مطابق آرام دہ اسکرین روشنی رکھیں، ضرورت ہو تو متن بڑا کریں اور اسکرین صاف رکھیں۔ ممکن ہو تو بہت روشن اسکرین کو بالکل تاریک پس منظر کے سامنے رکھنے سے بچیں۔"
+        },
+        {
+          "heading": "نشست اور وقفے",
+          "body": "سر اور گردن آرام سے سیدھے رکھیں، کندھے ڈھیلے ہوں اور اسکرین سامنے ہو۔ باقاعدہ وقفے لیں، دور دیکھیں، پلکیں پوری جھپکائیں اور کام بدلتے رہیں۔ بہتر میز کی ترتیب آرام میں مدد دے سکتی ہے، مگر ہر بیماری کی تشخیص یا روک تھام نہیں کرتی۔"
+        },
+        {
+          "heading": "نظر کی درستگی",
+          "body": "اگر آپ آنکھیں سکیڑتے، بہت قریب جھکتے، یا بار بار دھندلا پن اور سر درد محسوس کرتے ہیں تو معائنہ کروائیں۔ اپنے کام کے لیے ماہر کا تجویز کردہ چشمہ استعمال کریں۔ صرف blue-light فلٹر مصنوعات آنکھوں کے مسئلے کے علاج یا بہتر نشست کا متبادل نہیں۔"
+        }
+      ],
+      "sources": [
+        {
+          "title": "American Academy of Ophthalmology — Computers, Digital Devices and Eye Strain",
+          "url": "https://www.aao.org/eye-health/tips-prevention/computer-usage"
+        }
+      ]
+    },
+    "eye_exam": {
+      "visualCaption": "اسکریننگ ایپ آنکھوں کے طبی معائنے کا متبادل نہیں۔ بعض مسائل کی ابتدائی علامات محسوس نہیں ہوتیں۔",
+      "sections": [
+        {
+          "heading": "معمول کا معائنہ",
+          "body": "آنکھوں کے معائنے کا وقفہ عمر، صحت، علامات، خاندانی تاریخ اور دوسرے خطرات کے مطابق ہوتا ہے۔ اپنے ماہر کی بتائی ہوئی مدت پر عمل کریں۔ نظر کی اسکریننگ یا آنکھ کا بظاہر معمول کے مطابق ہونا ہر بیماری کو خارج نہیں کرتا۔"
+        },
+        {
+          "heading": "اپائنٹمنٹ کب لیں؟",
+          "body": "بار بار یا مسلسل دھندلا پن، آنکھ کی تکلیف، سرخی، خشکی، روزمرہ کام میں مشکل یا نظر میں تبدیلی پر پیشہ ورانہ معائنہ کروائیں۔ کانٹیکٹ لینز، استعمال ہونے والی دواؤں، بیماریوں اور علامات کے آغاز کے بارے میں بتائیں۔"
+        },
+        {
+          "heading": "فوری علامات",
+          "body": "نظر اچانک کم ہونے یا بدلنے، شدید درد، روشنی سے شدید تکلیف، آنکھ پر چوٹ یا کیمیکل پڑنے، یا کانٹیکٹ لینز کے ساتھ سرخ دردناک آنکھ میں فوری طبی مدد لیں۔ ان علامات میں ایپ کی اسکریننگ کا انتظار نہ کریں۔"
+        },
+        {
+          "heading": "معائنہ کیا بتا سکتا ہے؟",
+          "body": "مکمل آنکھوں کا معائنہ نظر جانچ سکتا ہے اور ایسے مسائل تلاش کر سکتا ہے جو آپ کو خود محسوس نہ ہوں۔ OcuShield صرف محدود احتیاطی اسکریننگ معلومات دیتا ہے؛ یہ تشخیص، نسخہ یا آپ کے ذاتی معائنے کا شیڈول طے نہیں کرتا۔"
+        }
+      ],
+      "sources": [
+        {
+          "title": "National Eye Institute — Get a Dilated Eye Exam",
+          "url": "https://www.nei.nih.gov/eye-health-information/healthy-vision/finding-eye-doctor/get-dilated-eye-exam"
+        },
+        {
+          "title": "NHS — Red Eye",
+          "url": "https://www.nhs.uk/symptoms/red-eye/"
+        }
+      ]
+    }
+  }
+}
