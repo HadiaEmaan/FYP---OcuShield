@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/localization.dart';
 import '../../providers/app_providers.dart';
+import '../../providers/session_sync.dart';
 import '../../services/firebase_bootstrap.dart';
 
 class LoginRegisterScreen extends ConsumerStatefulWidget {
@@ -58,19 +59,18 @@ class _LoginRegisterScreenState extends ConsumerState<LoginRegisterScreen>
           timeLimit: Duration(seconds: 12),
         ),
       );
-      final prefs = ref.read(preferencesProvider);
-      await prefs.setDouble('location_latitude', position.latitude);
-      await prefs.setDouble('location_longitude', position.longitude);
-      ref.read(latitudeProvider.notifier).state = position.latitude;
-      ref.read(longitudeProvider.notifier).state = position.longitude;
-      ref.read(cityProvider.notifier).state =
-          '${position.latitude.toStringAsFixed(5)}, ${position.longitude.toStringAsFixed(5)}';
+      await SessionSync.saveLocation(
+        ref,
+        latitude: position.latitude,
+        longitude: position.longitude,
+      );
     } catch (_) {
       // Login remains usable; the profile map supports manual selection.
     }
   }
 
   Future<void> _submit() async {
+    FocusScope.of(context).unfocus();
     final normalizedEmail = email.text.trim();
     if (!normalizedEmail.contains('@') || password.text.length < 6) {
       _message(AppStrings.tr(ref.read(languageProvider), 'invalid_login'));
@@ -79,15 +79,22 @@ class _LoginRegisterScreenState extends ConsumerState<LoginRegisterScreen>
     setState(() => loading = true);
     try {
       if (!FirebaseBootstrap.live) {
+        await FirebaseBootstrap.initialize();
+      }
+      if (!FirebaseBootstrap.live) {
         throw FirebaseAuthException(
           code: 'configuration-not-found',
           message: 'Firebase is not configured.',
         );
       }
-      if (tabs.index == 1) {
+      final isSignup = tabs.index == 1;
+      int? parsedAge;
+      if (isSignup) {
+        parsedAge = int.tryParse(age.text.trim());
         if (fullName.text.trim().isEmpty ||
             confirmPassword.text != password.text ||
-            age.text.trim().isEmpty) {
+            age.text.trim().isEmpty ||
+            parsedAge == null) {
           _message(
             AppStrings.tr(ref.read(languageProvider), 'complete_registration'),
           );
@@ -107,25 +114,23 @@ class _LoginRegisterScreenState extends ConsumerState<LoginRegisterScreen>
       }
       final user = FirebaseAuth.instance.currentUser;
       if (user == null) throw FirebaseAuthException(code: 'no-user');
-      await ref.read(scanHistoryProvider.notifier).activateUser(user.uid);
-      await ref
-          .read(preferencesProvider)
-          .setString('current_user_email', normalizedEmail);
-      await ref
-          .read(preferencesProvider)
-          .setString(
-            'current_user_name',
-            fullName.text.trim().isEmpty
-                ? (user.displayName ?? normalizedEmail.split('@').first)
-                : fullName.text.trim(),
-          );
-      ref.read(currentUserIdProvider.notifier).state = user.uid;
-      ref.read(isAdminProvider.notifier).state = false;
-      ref.read(currentUserNameProvider.notifier).state =
-          ref.read(preferencesProvider).getString('current_user_name') ??
-          normalizedEmail.split('@').first;
+      if (isSignup && location.text.trim().isNotEmpty) {
+        await ref
+            .read(preferencesProvider)
+            .setString('location_label', location.text.trim());
+        ref.read(cityProvider.notifier).state = location.text.trim();
+      }
       await _captureLoginLocation();
-      if (mounted) context.go('/app');
+      final isAdmin = await SessionSync.completeAuthSession(
+        ref,
+        user: user,
+        email: normalizedEmail,
+        fullName: fullName.text.trim(),
+        isSignup: isSignup,
+        age: parsedAge,
+        gender: isSignup ? gender : null,
+      );
+      if (mounted) context.go(isAdmin ? '/admin' : '/app');
     } on FirebaseAuthException catch (error) {
       final message = switch (error.code) {
         'configuration-not-found' => AppStrings.tr(

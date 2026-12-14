@@ -11,6 +11,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../core/theme.dart';
 import '../../core/localization.dart';
 import '../../providers/app_providers.dart';
+import '../../providers/session_sync.dart';
 
 class HospitalPlace {
   HospitalPlace({
@@ -240,17 +241,11 @@ class _LocationPickerScreenState extends ConsumerState<LocationPickerScreen> {
   }
 
   Future<void> _confirm() async {
-    final prefs = ref.read(preferencesProvider);
-    await prefs.setDouble('location_latitude', selected.latitude);
-    await prefs.setDouble('location_longitude', selected.longitude);
-    await prefs.setString(
-      'location_label',
-      '${selected.latitude.toStringAsFixed(5)}, ${selected.longitude.toStringAsFixed(5)}',
+    await SessionSync.saveLocation(
+      ref,
+      latitude: selected.latitude,
+      longitude: selected.longitude,
     );
-    ref.read(latitudeProvider.notifier).state = selected.latitude;
-    ref.read(longitudeProvider.notifier).state = selected.longitude;
-    ref.read(cityProvider.notifier).state =
-        '${selected.latitude.toStringAsFixed(5)}, ${selected.longitude.toStringAsFixed(5)}';
     if (mounted) Navigator.pop(context);
   }
 

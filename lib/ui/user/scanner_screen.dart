@@ -533,6 +533,7 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen> {
             score: score is num ? score.toDouble() : null,
             status: 'completed',
           ),
+          localImagePath: file.path,
         );
     return label;
   }

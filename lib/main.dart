@@ -72,33 +72,36 @@ class OcuShieldApp extends ConsumerWidget {
                 .isSupported(requestedLocale)
         ? requestedLocale
         : const Locale('en');
-    final media = MediaQueryData.fromView(View.of(context))
-        .copyWith(textScaler: TextScaler.linear(settings.fontScale));
-
-    return Directionality(
-      textDirection: rtl ? TextDirection.rtl : TextDirection.ltr,
-      child: MediaQuery(
-        data: media,
-        child: MaterialApp.router(
-          title: 'OcuShield',
-          debugShowCheckedModeBanner: false,
-          theme: buildMedicalTheme(settings),
-          routerConfig: appRouter,
-          locale: appLocale,
-          supportedLocales: const [
-            Locale('en'),
-            Locale('ur'),
-            Locale('pa'),
-            Locale('ps'),
-            Locale('sd'),
-          ],
-          localizationsDelegates: const [
-            GlobalMaterialLocalizations.delegate,
-            flutter_localizations.GlobalWidgetsLocalizations.delegate,
-            cupertino_localizations.GlobalCupertinoLocalizations.delegate,
-          ],
-        ),
-      ),
+    return MaterialApp.router(
+      title: 'OcuShield',
+      debugShowCheckedModeBanner: false,
+      theme: buildMedicalTheme(settings),
+      routerConfig: appRouter,
+      locale: appLocale,
+      supportedLocales: const [
+        Locale('en'),
+        Locale('ur'),
+        Locale('pa'),
+        Locale('ps'),
+        Locale('sd'),
+      ],
+      localizationsDelegates: const [
+        GlobalMaterialLocalizations.delegate,
+        flutter_localizations.GlobalWidgetsLocalizations.delegate,
+        cupertino_localizations.GlobalCupertinoLocalizations.delegate,
+      ],
+      builder: (context, child) {
+        final media = MediaQuery.of(context);
+        return Directionality(
+          textDirection: rtl ? TextDirection.rtl : TextDirection.ltr,
+          child: MediaQuery(
+            data: media.copyWith(
+              textScaler: TextScaler.linear(settings.fontScale),
+            ),
+            child: child ?? const SizedBox.shrink(),
+          ),
+        );
+      },
     );
   }
 }
