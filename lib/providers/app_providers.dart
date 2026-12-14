@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/scan_record.dart';
 import '../services/firebase_sync_service.dart';
+import '../services/location_service.dart';
 
 export '../models/scan_record.dart';
 
@@ -113,6 +114,20 @@ final longitudeProvider = StateProvider<double?>(
   (ref) => ref.watch(preferencesProvider).getDouble('location_longitude'),
 );
 
+final regionalAdvisoryProvider =
+    FutureProvider.autoDispose<RegionalEyeAdvisory?>((ref) async {
+      final alertsEnabled = ref.watch(alertsEnabledProvider);
+      final lat = ref.watch(latitudeProvider);
+      final lon = ref.watch(longitudeProvider);
+      final areaLabel = ref.watch(cityProvider);
+      if (!alertsEnabled || lat == null || lon == null) return null;
+      return LocationService.fetchRegionalAdvisory(
+        latitude: lat,
+        longitude: lon,
+        areaLabel: areaLabel,
+      );
+    });
+
 final framingGuideProvider = StateProvider<bool>(
   (ref) => ref.watch(preferencesProvider).getBool('framingGuide') ?? true,
 );
@@ -157,11 +172,13 @@ class DisplaySettings {
     this.fontScale = 1,
     this.relaxed = false,
     this.highContrast = false,
+    this.brightness,
   });
 
   final double fontScale;
   final bool relaxed;
   final bool highContrast;
+  final double? brightness;
 }
 
 class DisplaySettingsNotifier extends StateNotifier<DisplaySettings> {
@@ -171,6 +188,7 @@ class DisplaySettingsNotifier extends StateNotifier<DisplaySettings> {
           fontScale: prefs.getDouble('fontScale') ?? 1,
           relaxed: prefs.getBool('textSpacingRelaxed') ?? false,
           highContrast: prefs.getBool('highContrast') ?? false,
+          brightness: prefs.getDouble('adaptiveBrightness'),
         ),
       );
 
@@ -181,16 +199,27 @@ class DisplaySettingsNotifier extends StateNotifier<DisplaySettings> {
     required double fontScale,
     required bool relaxed,
     required bool highContrast,
+    double? brightness,
+    bool clearBrightness = false,
     bool syncCloud = true,
   }) async {
+    final nextBrightness = clearBrightness
+        ? null
+        : (brightness ?? state.brightness);
     state = DisplaySettings(
       fontScale: fontScale,
       relaxed: relaxed,
       highContrast: highContrast,
+      brightness: nextBrightness,
     );
     await prefs.setDouble('fontScale', fontScale);
     await prefs.setBool('textSpacingRelaxed', relaxed);
     await prefs.setBool('highContrast', highContrast);
+    if (nextBrightness == null) {
+      await prefs.remove('adaptiveBrightness');
+    } else {
+      await prefs.setDouble('adaptiveBrightness', nextBrightness);
+    }
     if (syncCloud && onCloudSync != null) {
       unawaited(
         onCloudSync!({
@@ -198,6 +227,7 @@ class DisplaySettingsNotifier extends StateNotifier<DisplaySettings> {
             'fontScale': fontScale,
             'relaxed': relaxed,
             'highContrast': highContrast,
+            'brightness': nextBrightness,
           },
         }),
       );
@@ -628,6 +658,7 @@ Future<void> applyCloudProfileToSession({
     required double fontScale,
     required bool relaxed,
     required bool highContrast,
+    double? brightness,
   })
   setDisplaySettings,
 }) async {
@@ -683,11 +714,13 @@ Future<void> applyCloudProfileToSession({
   }
   if (profile.fontScale != null ||
       profile.relaxed != null ||
-      profile.highContrast != null) {
+      profile.highContrast != null ||
+      profile.brightness != null) {
     await setDisplaySettings(
       fontScale: profile.fontScale ?? 1.0,
       relaxed: profile.relaxed ?? false,
       highContrast: profile.highContrast ?? false,
+      brightness: profile.brightness,
     );
   }
 }

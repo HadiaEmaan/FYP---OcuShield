@@ -65,8 +65,9 @@ const _visionTests = [
 
 Future<void> showVisionTestSelection(
   BuildContext context,
-  WidgetRef ref,
-) async {
+  WidgetRef ref, {
+  bool returnToCaller = false,
+}) async {
   final language = ref.read(languageProvider);
   var selectedEye = 'Left Eye';
   await showModalBottomSheet<void>(
@@ -145,7 +146,11 @@ Future<void> showVisionTestSelection(
                                       Navigator.pop(sheetContext);
                                       context.push(
                                         test.route!,
-                                        extra: {'eye': selectedEye},
+                                        extra: {
+                                          'eye': selectedEye,
+                                          if (returnToCaller)
+                                            'returnToCaller': true,
+                                        },
                                       );
                                     }
                                   : null,

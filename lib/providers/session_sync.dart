@@ -5,8 +5,10 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../services/ai_bridge.dart';
 import '../services/firebase_bootstrap.dart';
 import '../services/firebase_sync_service.dart';
+import '../services/location_service.dart';
 import '../services/tts_service.dart';
 import 'app_providers.dart';
 
@@ -41,7 +43,25 @@ class SessionSync {
     }
 
     await ref.read(scanHistoryProvider.notifier).activateUser(user.uid);
+    unawaited(_refreshLiveLocationInBackground(ref));
     return true;
+  }
+
+  static Future<void> _refreshLiveLocationInBackground(WidgetRef ref) async {
+    try {
+      final detected = await LocationService.detectCurrentLocation(
+        requestPermission: false,
+        language: ref.read(languageProvider),
+      );
+      await saveLocation(
+        ref,
+        latitude: detected.latitude,
+        longitude: detected.longitude,
+        label: detected.label,
+      );
+    } catch (_) {
+      // Keep stored profile location when GPS is unavailable or permission not yet granted.
+    }
   }
 
   /// Completes post-auth profile upsert, login logging, preference hydration,
@@ -52,6 +72,7 @@ class SessionSync {
     required String email,
     required String fullName,
     required bool isSignup,
+    bool hasFreshLocation = false,
     int? age,
     String? gender,
   }) async {
@@ -63,6 +84,7 @@ class SessionSync {
       email: email,
       fullName: fullName,
       isSignup: isSignup,
+      preferLocalLocation: hasFreshLocation,
       age: age,
       gender: gender,
       city: prefs.getString('location_label') ?? ref.read(cityProvider),
@@ -74,6 +96,7 @@ class SessionSync {
       fontScale: display.fontScale,
       relaxed: display.relaxed,
       highContrast: display.highContrast,
+      brightness: display.brightness,
       framingGuide: ref.read(framingGuideProvider),
       alertsEnabled: ref.read(alertsEnabledProvider),
       autoSpeak: ref.read(autoSpeakProvider),
@@ -135,14 +158,24 @@ class SessionSync {
             required double fontScale,
             required bool relaxed,
             required bool highContrast,
-          }) => ref
-              .read(displaySettingsProvider.notifier)
-              .apply(
-                fontScale: fontScale,
-                relaxed: relaxed,
-                highContrast: highContrast,
-                syncCloud: false,
-              ),
+            double? brightness,
+          }) async {
+            await ref
+                .read(displaySettingsProvider.notifier)
+                .apply(
+                  fontScale: fontScale,
+                  relaxed: relaxed,
+                  highContrast: highContrast,
+                  brightness: brightness,
+                  clearBrightness: brightness == null,
+                  syncCloud: false,
+                );
+            if (brightness != null) {
+              try {
+                await AiBridge.setScreenBrightness(brightness);
+              } catch (_) {}
+            }
+          },
     );
 
     final nextLanguage = ref.read(languageProvider);
@@ -218,6 +251,30 @@ class SessionSync {
             debugPrint('Location sync skipped: $error');
           }),
     );
+  }
+
+  static Future<void> applyApprovedAdaptiveDisplay(WidgetRef ref) async {
+    await AiBridge.setScreenBrightness(0.62);
+    await ref
+        .read(displaySettingsProvider.notifier)
+        .apply(
+          fontScale: 1.18,
+          relaxed: true,
+          highContrast: true,
+          brightness: 0.62,
+        );
+  }
+
+  static Future<void> resetStandardDisplay(WidgetRef ref) async {
+    await AiBridge.setScreenBrightness(-1.0);
+    await ref
+        .read(displaySettingsProvider.notifier)
+        .apply(
+          fontScale: 1.0,
+          relaxed: false,
+          highContrast: false,
+          clearBrightness: true,
+        );
   }
 
   static Future<void> signOut(WidgetRef ref) async {

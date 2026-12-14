@@ -17,49 +17,102 @@ class AppColors {
 }
 
 ThemeData buildMedicalTheme(DisplaySettings settings) {
-  final borderColor = settings.highContrast
-      ? AppColors.royalBlue
-      : AppColors.border;
-  final baseText = settings.highContrast
-      ? const Color(0xFF020617)
-      : AppColors.ink;
+  final highContrast = settings.highContrast;
+  final relaxed = settings.relaxed;
+  final borderColor = highContrast ? AppColors.navy : AppColors.border;
+  final borderWidth = highContrast ? 1.8 : 1.0;
+  final baseText = highContrast ? const Color(0xFF000000) : AppColors.ink;
+  final primaryColor = highContrast
+      ? const Color(0xFF0B3B91)
+      : AppColors.royalBlue;
+  final scaffoldBg = highContrast ? const Color(0xFFEAF2FF) : AppColors.canvas;
+
   final scheme = ColorScheme.fromSeed(
-    seedColor: AppColors.royalBlue,
-    primary: AppColors.royalBlue,
+    seedColor: primaryColor,
+    primary: primaryColor,
     onPrimary: Colors.white,
     surface: Colors.white,
+    onSurface: highContrast ? Colors.black : AppColors.navy,
   );
+
+  var textTheme = ThemeData.light().textTheme.apply(
+    bodyColor: baseText,
+    displayColor: highContrast ? Colors.black : AppColors.navy,
+  );
+  if (relaxed) {
+    textTheme = textTheme.copyWith(
+      bodyLarge: textTheme.bodyLarge?.copyWith(
+        height: 1.55,
+        letterSpacing: 0.35,
+        wordSpacing: 1.4,
+      ),
+      bodyMedium: textTheme.bodyMedium?.copyWith(
+        height: 1.55,
+        letterSpacing: 0.35,
+        wordSpacing: 1.4,
+      ),
+      bodySmall: textTheme.bodySmall?.copyWith(
+        height: 1.5,
+        letterSpacing: 0.25,
+        wordSpacing: 1.1,
+      ),
+      titleMedium: textTheme.titleMedium?.copyWith(
+        height: 1.4,
+        letterSpacing: 0.3,
+      ),
+      labelLarge: textTheme.labelLarge?.copyWith(letterSpacing: 0.35),
+    );
+  }
+
   final base = ThemeData(
     useMaterial3: true,
     colorScheme: scheme,
-    scaffoldBackgroundColor: AppColors.canvas,
-    textTheme: ThemeData.light().textTheme.apply(
-      bodyColor: baseText,
-      displayColor: AppColors.navy,
-    ),
+    scaffoldBackgroundColor: scaffoldBg,
+    textTheme: textTheme,
   );
   return base.copyWith(
-    appBarTheme: const AppBarTheme(
-      backgroundColor: AppColors.canvas,
-      foregroundColor: AppColors.navy,
+    appBarTheme: AppBarTheme(
+      backgroundColor: scaffoldBg,
+      foregroundColor: highContrast ? Colors.black : AppColors.navy,
       elevation: 0,
       centerTitle: true,
     ),
     cardTheme: CardThemeData(
       color: Colors.white,
-      elevation: 1,
+      elevation: highContrast ? 2 : 1,
       margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: borderColor),
+        side: BorderSide(color: borderColor, width: borderWidth),
       ),
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
-        backgroundColor: AppColors.royalBlue,
+        backgroundColor: primaryColor,
         foregroundColor: Colors.white,
         minimumSize: const Size.fromHeight(48),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      ),
+    ),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: OutlinedButton.styleFrom(
+        foregroundColor: primaryColor,
+        side: BorderSide(
+          color: highContrast ? AppColors.navy : primaryColor,
+          width: highContrast ? 1.8 : 1.0,
+        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      ),
+    ),
+    inputDecorationTheme: InputDecorationTheme(
+      enabledBorder: OutlineInputBorder(
+        borderSide: BorderSide(color: borderColor, width: borderWidth),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderSide: BorderSide(
+          color: primaryColor,
+          width: highContrast ? 2.2 : 1.5,
+        ),
       ),
     ),
   );

@@ -41,6 +41,6 @@ class AiBridge {
 
   static Future<void> setScreenBrightness(double level) =>
       system.invokeMethod<void>('setScreenBrightness', {
-        'level': level.clamp(0.0, 1.0).toDouble(),
+        'level': level < 0 ? -1.0 : level.clamp(0.05, 1.0).toDouble(),
       });
 }

@@ -26,6 +26,7 @@ class UserCloudProfile {
     this.fontScale,
     this.relaxed,
     this.highContrast,
+    this.brightness,
     this.framingGuide,
     this.alertsEnabled,
     this.autoSpeak,
@@ -51,6 +52,7 @@ class UserCloudProfile {
   final double? fontScale;
   final bool? relaxed;
   final bool? highContrast;
+  final double? brightness;
   final bool? framingGuide;
   final bool? alertsEnabled;
   final bool? autoSpeak;
@@ -80,6 +82,7 @@ class UserCloudProfile {
       fontScale: (display?['fontScale'] as num?)?.toDouble(),
       relaxed: display?['relaxed'] as bool?,
       highContrast: display?['highContrast'] as bool?,
+      brightness: (display?['brightness'] as num?)?.toDouble(),
       framingGuide: map['framingGuide'] as bool?,
       alertsEnabled: map['alertsEnabled'] as bool?,
       autoSpeak: map['autoSpeak'] as bool?,
@@ -167,6 +170,7 @@ class FirebaseSyncService {
     required String email,
     required String fullName,
     required bool isSignup,
+    bool preferLocalLocation = false,
     int? age,
     String? gender,
     String? city,
@@ -178,6 +182,7 @@ class FirebaseSyncService {
     required double fontScale,
     required bool relaxed,
     required bool highContrast,
+    double? brightness,
     required bool framingGuide,
     required bool alertsEnabled,
     required bool autoSpeak,
@@ -216,6 +221,7 @@ class FirebaseSyncService {
         'fontScale': fontScale,
         'relaxed': relaxed,
         'highContrast': highContrast,
+        if (brightness != null) 'brightness': brightness,
       };
       payload['framingGuide'] = framingGuide;
       payload['alertsEnabled'] = alertsEnabled;
@@ -225,15 +231,19 @@ class FirebaseSyncService {
         payload['scanCount'] = 0;
       }
     } else {
-      // On login to an existing profile, fill missing location/settings only if absent remotely.
+      // On login, always update location when a fresh real-time GPS fix was captured.
       if (existingData?['language'] == null) payload['language'] = language;
-      if (existingData?['city'] == null && city != null && city.isNotEmpty) {
+      if ((preferLocalLocation || existingData?['city'] == null) &&
+          city != null &&
+          city.isNotEmpty) {
         payload['city'] = city;
       }
-      if (existingData?['latitude'] == null && latitude != null) {
+      if ((preferLocalLocation || existingData?['latitude'] == null) &&
+          latitude != null) {
         payload['latitude'] = latitude;
       }
-      if (existingData?['longitude'] == null && longitude != null) {
+      if ((preferLocalLocation || existingData?['longitude'] == null) &&
+          longitude != null) {
         payload['longitude'] = longitude;
       }
     }

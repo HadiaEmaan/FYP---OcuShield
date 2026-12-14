@@ -9,10 +9,10 @@ import '../../core/localization.dart';
 import '../../providers/app_providers.dart';
 import '../../providers/session_sync.dart';
 import '../../services/firebase_bootstrap.dart';
+import '../../services/location_service.dart';
 import '../../services/tts_service.dart';
 import '../../services/screening_classification.dart';
 import '../../services/notification_service.dart';
-import '../../services/ai_bridge.dart';
 import '../widgets.dart';
 import 'vision_test_selector.dart';
 
@@ -215,23 +215,7 @@ class _HomeScreen extends ConsumerWidget {
         ),
         if (alerts) ...[
           const SizedBox(height: 12),
-          OcuCard(
-            child: Row(
-              children: [
-                const Icon(
-                  Icons.warning_amber_rounded,
-                  color: AppColors.warning,
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    AppStrings.tr(language, 'break_tip'),
-                    style: const TextStyle(height: 1.35),
-                  ),
-                ),
-              ],
-            ),
-          ),
+          const _RegionalEyeAlertCard(),
         ],
         const SizedBox(height: 12),
         OcuCard(
@@ -963,9 +947,54 @@ class _ProfileScreen extends ConsumerWidget {
                 ],
               ),
               const SizedBox(height: 8),
-              TextButton(
-                onPressed: () => _showAdaptiveDialog(context, ref),
-                child: Text(AppStrings.tr(language, 'adaptive_display_button')),
+              Wrap(
+                spacing: 8,
+                runSpacing: 4,
+                children: [
+                  TextButton(
+                    onPressed: () => _showAdaptiveDialog(context, ref),
+                    child: Text(
+                      AppStrings.tr(language, 'adaptive_display_button'),
+                    ),
+                  ),
+                  if (ref.watch(displaySettingsProvider).relaxed ||
+                      ref.watch(displaySettingsProvider).highContrast ||
+                      ref.watch(displaySettingsProvider).brightness != null)
+                    TextButton(
+                      onPressed: () async {
+                        try {
+                          await SessionSync.resetStandardDisplay(ref);
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  AppStrings.tr(
+                                    ref.read(languageProvider),
+                                    'standard_restored',
+                                  ),
+                                ),
+                              ),
+                            );
+                          }
+                        } catch (error) {
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  AppStrings.format(
+                                    ref.read(languageProvider),
+                                    'brightness_failed',
+                                    {'error': error.toString()},
+                                  ),
+                                ),
+                              ),
+                            );
+                          }
+                        }
+                      },
+                      child: Text(AppStrings.tr(language, 'reset_standard')),
+                    ),
+                ],
               ),
             ],
           ),
@@ -1196,7 +1225,59 @@ class _ProfileScreen extends ConsumerWidget {
                 contentPadding: EdgeInsets.zero,
                 title: Text(AppStrings.tr(language, 'default_location')),
                 subtitle: Text(ref.watch(cityProvider)),
-                trailing: const Icon(Icons.chevron_right),
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    IconButton(
+                      tooltip: AppStrings.tr(language, 'use_current_location'),
+                      icon: const Icon(
+                        Icons.my_location,
+                        color: AppColors.royalBlue,
+                      ),
+                      onPressed: () async {
+                        try {
+                          final detected =
+                              await LocationService.detectCurrentLocation(
+                                requestPermission: true,
+                                language: language,
+                              );
+                          await SessionSync.saveLocation(
+                            ref,
+                            latitude: detected.latitude,
+                            longitude: detected.longitude,
+                            label: detected.label,
+                          );
+                        } on LocationException catch (error) {
+                          if (!context.mounted) return;
+                          final key = switch (error.issue) {
+                            LocationIssue.gpsDisabled => 'gps_disabled',
+                            LocationIssue.permissionRequired ||
+                            LocationIssue.permissionDeniedForever =>
+                              'location_permission_required',
+                          };
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(AppStrings.tr(language, key)),
+                            ),
+                          );
+                        } catch (_) {
+                          if (!context.mounted) return;
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                AppStrings.tr(
+                                  language,
+                                  'location_search_failed',
+                                ),
+                              ),
+                            ),
+                          );
+                        }
+                      },
+                    ),
+                    const Icon(Icons.chevron_right),
+                  ],
+                ),
                 onTap: () => _pickCity(context, ref),
               ),
               SwitchListTile(
@@ -1299,24 +1380,45 @@ class _ProfileScreen extends ConsumerWidget {
   }
 
   void _showAdaptiveDialog(BuildContext context, WidgetRef ref) {
+    final language = ref.read(languageProvider);
     showDialog<void>(
       context: context,
       builder: (_) => AlertDialog(
-        title: Text(
-          AppStrings.tr(ref.read(languageProvider), 'adaptive_display'),
-        ),
-        content: Text(
-          AppStrings.tr(ref.read(languageProvider), 'adaptive_display_desc'),
+        title: Text(AppStrings.tr(language, 'adaptive_display')),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(AppStrings.tr(language, 'adaptive_display_desc')),
+            const SizedBox(height: 8),
+            Text(AppStrings.tr(language, 'font_adjust')),
+            Text(AppStrings.tr(language, 'spacing_adjust')),
+            Text(AppStrings.tr(language, 'contrast_adjust')),
+            Text(AppStrings.tr(language, 'brightness_adjust')),
+          ],
         ),
         actions: [
           TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(AppStrings.tr(language, 'keep_current')),
+          ),
+          FilledButton(
             onPressed: () async {
               try {
-                await AiBridge.setScreenBrightness(0.62);
-                await ref
-                    .read(displaySettingsProvider.notifier)
-                    .apply(fontScale: 1.18, relaxed: true, highContrast: true);
-                if (context.mounted) Navigator.pop(context);
+                await SessionSync.applyApprovedAdaptiveDisplay(ref);
+                if (context.mounted) {
+                  Navigator.pop(context);
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        AppStrings.tr(
+                          ref.read(languageProvider),
+                          'adaptive_applied',
+                        ),
+                      ),
+                    ),
+                  );
+                }
               } catch (error) {
                 if (context.mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
@@ -1333,9 +1435,7 @@ class _ProfileScreen extends ConsumerWidget {
                 }
               }
             },
-            child: Text(
-              AppStrings.tr(ref.read(languageProvider), 'approve_apply'),
-            ),
+            child: Text(AppStrings.tr(language, 'approve_apply')),
           ),
         ],
       ),
@@ -1379,6 +1479,154 @@ class _SyncStatusBadge extends StatelessWidget {
       onTap: status.phase == SyncPhase.syncing ? null : onSync,
       borderRadius: BorderRadius.circular(16),
       child: StatusChip(label, color: color),
+    );
+  }
+}
+
+class _RegionalEyeAlertCard extends ConsumerWidget {
+  const _RegionalEyeAlertCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final language = ref.watch(languageProvider);
+    final area = ref.watch(cityProvider);
+    final lat = ref.watch(latitudeProvider);
+    final lon = ref.watch(longitudeProvider);
+
+    if (lat == null || lon == null) {
+      return OcuCard(
+        child: Row(
+          children: [
+            const Icon(Icons.location_off_outlined, color: AppColors.warning),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                AppStrings.tr(language, 'regional_alert_no_location'),
+                style: const TextStyle(height: 1.35),
+              ),
+            ),
+            IconButton(
+              tooltip: AppStrings.tr(language, 'use_current_location'),
+              icon: const Icon(Icons.my_location, color: AppColors.royalBlue),
+              onPressed: () => context.push('/location'),
+            ),
+          ],
+        ),
+      );
+    }
+
+    final advisoryAsync = ref.watch(regionalAdvisoryProvider);
+    return advisoryAsync.when(
+      loading: () => OcuCard(
+        child: Row(
+          children: [
+            const SizedBox(
+              width: 20,
+              height: 20,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                AppStrings.format(language, 'regional_alert_loading', {
+                  'area': area,
+                }),
+                style: const TextStyle(height: 1.35),
+              ),
+            ),
+          ],
+        ),
+      ),
+      error: (_, _) => OcuCard(
+        child: Row(
+          children: [
+            const Icon(Icons.warning_amber_rounded, color: AppColors.warning),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                AppStrings.format(language, 'regional_alert_offline', {
+                  'area': area,
+                }),
+                style: const TextStyle(height: 1.35),
+              ),
+            ),
+            IconButton(
+              tooltip: AppStrings.tr(language, 'sync_now'),
+              icon: const Icon(Icons.refresh, color: AppColors.royalBlue),
+              onPressed: () => ref.invalidate(regionalAdvisoryProvider),
+            ),
+          ],
+        ),
+      ),
+      data: (advisory) {
+        if (advisory == null) return const SizedBox.shrink();
+        final (
+          IconData icon,
+          Color color,
+          String key,
+        ) = switch (advisory.condition) {
+          EnvironmentalCondition.dryness => (
+            Icons.water_drop_outlined,
+            AppColors.warning,
+            'regional_alert_dryness',
+          ),
+          EnvironmentalCondition.highHumidity => (
+            Icons.grain,
+            AppColors.sky,
+            'regional_alert_humidity',
+          ),
+          EnvironmentalCondition.windyDust => (
+            Icons.air,
+            AppColors.warning,
+            'regional_alert_wind',
+          ),
+          EnvironmentalCondition.highUv => (
+            Icons.wb_sunny_outlined,
+            AppColors.severe,
+            'regional_alert_uv',
+          ),
+          EnvironmentalCondition.balanced => (
+            Icons.shield_outlined,
+            AppColors.pass,
+            'regional_alert_balanced',
+          ),
+        };
+        final message = AppStrings.format(language, key, {
+          'area': advisory.areaLabel,
+          'humidity': advisory.humidityPercent.toString(),
+          'temp': advisory.temperatureC.toStringAsFixed(0),
+          'wind': advisory.windSpeedKmh.toStringAsFixed(0),
+          'uv': advisory.uvIndex.toStringAsFixed(1),
+        });
+        return OcuCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(icon, color: color),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      AppStrings.tr(language, 'regional_alert_title'),
+                      style: const TextStyle(
+                        color: AppColors.navy,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                  StatusChip(
+                    '${advisory.humidityPercent}% · ${advisory.temperatureC.toStringAsFixed(0)}°C',
+                    color: color,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Text(message, style: const TextStyle(height: 1.4)),
+            ],
+          ),
+        );
+      },
     );
   }
 }

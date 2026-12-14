@@ -1,6 +1,5 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:geolocator/geolocator.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -8,6 +7,7 @@ import '../../core/localization.dart';
 import '../../providers/app_providers.dart';
 import '../../providers/session_sync.dart';
 import '../../services/firebase_bootstrap.dart';
+import '../../services/location_service.dart';
 
 class LoginRegisterScreen extends ConsumerStatefulWidget {
   const LoginRegisterScreen({super.key});
@@ -28,6 +28,8 @@ class _LoginRegisterScreenState extends ConsumerState<LoginRegisterScreen>
   final location = TextEditingController();
   String gender = 'Prefer not to say';
   bool loading = false;
+  bool locating = false;
+  bool hasCapturedGps = false;
 
   @override
   void dispose() {
@@ -41,40 +43,105 @@ class _LoginRegisterScreenState extends ConsumerState<LoginRegisterScreen>
     super.dispose();
   }
 
-  Future<void> _captureLoginLocation() async {
+  Future<bool> _captureLocation({bool showErrors = false}) async {
+    if (mounted) setState(() => locating = true);
     try {
-      final serviceEnabled = await Geolocator.isLocationServiceEnabled();
-      if (!serviceEnabled) return;
-      var permission = await Geolocator.checkPermission();
-      if (permission == LocationPermission.denied) {
-        permission = await Geolocator.requestPermission();
-      }
-      if (permission != LocationPermission.whileInUse &&
-          permission != LocationPermission.always) {
-        return;
-      }
-      final position = await Geolocator.getCurrentPosition(
-        locationSettings: const LocationSettings(
-          accuracy: LocationAccuracy.high,
-          timeLimit: Duration(seconds: 12),
-        ),
+      final detected = await LocationService.detectCurrentLocation(
+        requestPermission: true,
+        language: ref.read(languageProvider),
       );
       await SessionSync.saveLocation(
         ref,
-        latitude: position.latitude,
-        longitude: position.longitude,
+        latitude: detected.latitude,
+        longitude: detected.longitude,
+        label: detected.label,
       );
+      if (mounted) {
+        location.text = detected.label;
+        hasCapturedGps = true;
+      }
+      return true;
+    } on LocationException catch (error) {
+      if (showErrors && mounted) {
+        final language = ref.read(languageProvider);
+        final key = switch (error.issue) {
+          LocationIssue.gpsDisabled => 'gps_disabled',
+          LocationIssue.permissionRequired ||
+          LocationIssue.permissionDeniedForever =>
+            'location_permission_required',
+        };
+        _message(AppStrings.tr(language, key));
+      }
+      return false;
     } catch (_) {
-      // Login remains usable; the profile map supports manual selection.
+      if (showErrors && mounted) {
+        _message(
+          AppStrings.tr(ref.read(languageProvider), 'location_search_failed'),
+        );
+      }
+      return false;
+    } finally {
+      if (mounted) setState(() => locating = false);
     }
+  }
+
+  int? _parseAge(String raw) {
+    const map = {
+      '۰': '0',
+      '۱': '1',
+      '۲': '2',
+      '۳': '3',
+      '۴': '4',
+      '۵': '5',
+      '۶': '6',
+      '۷': '7',
+      '۸': '8',
+      '۹': '9',
+      '٠': '0',
+      '١': '1',
+      '٢': '2',
+      '٣': '3',
+      '٤': '4',
+      '٥': '5',
+      '٦': '6',
+      '٧': '7',
+      '٨': '8',
+      '٩': '9',
+    };
+    final normalized = raw
+        .trim()
+        .split('')
+        .map((ch) => map[ch] ?? ch)
+        .join()
+        .replaceAll(RegExp(r'[^0-9]'), '');
+    if (normalized.isEmpty) return null;
+    return int.tryParse(normalized);
   }
 
   Future<void> _submit() async {
     FocusScope.of(context).unfocus();
+    final language = ref.read(languageProvider);
     final normalizedEmail = email.text.trim();
     if (!normalizedEmail.contains('@') || password.text.length < 6) {
-      _message(AppStrings.tr(ref.read(languageProvider), 'invalid_login'));
+      _message(AppStrings.tr(language, 'invalid_login'));
       return;
+    }
+    final isSignup = tabs.index == 1;
+    int? parsedAge;
+    if (isSignup) {
+      if (fullName.text.trim().isEmpty || age.text.trim().isEmpty) {
+        _message(AppStrings.tr(language, 'complete_registration'));
+        return;
+      }
+      parsedAge = _parseAge(age.text);
+      if (parsedAge == null || parsedAge < 1 || parsedAge > 120) {
+        _message(AppStrings.tr(language, 'invalid_age'));
+        return;
+      }
+      if (confirmPassword.text != password.text) {
+        _message(AppStrings.tr(language, 'passwords_do_not_match'));
+        return;
+      }
     }
     setState(() => loading = true);
     try {
@@ -87,19 +154,7 @@ class _LoginRegisterScreenState extends ConsumerState<LoginRegisterScreen>
           message: 'Firebase is not configured.',
         );
       }
-      final isSignup = tabs.index == 1;
-      int? parsedAge;
       if (isSignup) {
-        parsedAge = int.tryParse(age.text.trim());
-        if (fullName.text.trim().isEmpty ||
-            confirmPassword.text != password.text ||
-            age.text.trim().isEmpty ||
-            parsedAge == null) {
-          _message(
-            AppStrings.tr(ref.read(languageProvider), 'complete_registration'),
-          );
-          return;
-        }
         final credential = await FirebaseAuth.instance
             .createUserWithEmailAndPassword(
               email: normalizedEmail,
@@ -114,19 +169,25 @@ class _LoginRegisterScreenState extends ConsumerState<LoginRegisterScreen>
       }
       final user = FirebaseAuth.instance.currentUser;
       if (user == null) throw FirebaseAuthException(code: 'no-user');
-      if (isSignup && location.text.trim().isNotEmpty) {
+      var capturedFresh = hasCapturedGps;
+      if (!isSignup || !hasCapturedGps) {
+        capturedFresh =
+            await _captureLocation(showErrors: false) || capturedFresh;
+      }
+      if (isSignup && !capturedFresh && location.text.trim().isNotEmpty) {
         await ref
             .read(preferencesProvider)
             .setString('location_label', location.text.trim());
         ref.read(cityProvider.notifier).state = location.text.trim();
+        capturedFresh = true;
       }
-      await _captureLoginLocation();
       final isAdmin = await SessionSync.completeAuthSession(
         ref,
         user: user,
         email: normalizedEmail,
         fullName: fullName.text.trim(),
         isSignup: isSignup,
+        hasFreshLocation: capturedFresh,
         age: parsedAge,
         gender: isSignup ? gender : null,
       );
@@ -310,12 +371,30 @@ class _LoginRegisterScreenState extends ConsumerState<LoginRegisterScreen>
               const SizedBox(height: 12),
               TextField(
                 controller: location,
+                readOnly: true,
                 decoration: InputDecoration(
                   labelText: AppStrings.tr(language, 'location'),
+                  hintText: AppStrings.tr(language, 'tap_detect_location'),
                   border: const OutlineInputBorder(),
-                  suffixIcon: const Icon(Icons.my_location),
+                  suffixIcon: locating
+                      ? const Padding(
+                          padding: EdgeInsets.all(12),
+                          child: SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          ),
+                        )
+                      : IconButton(
+                          tooltip: AppStrings.tr(
+                            language,
+                            'use_current_location',
+                          ),
+                          onPressed: () => _captureLocation(showErrors: true),
+                          icon: const Icon(Icons.my_location),
+                        ),
                 ),
-                onTap: () => _captureLoginLocation(),
+                onTap: () => _captureLocation(showErrors: true),
               ),
             ],
             const SizedBox(height: 18),

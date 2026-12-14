@@ -306,6 +306,31 @@ class AppStrings {
       'sync_failed': 'Sync error — retry later',
       'account': 'Account',
       'continue_as': 'Continue as {name}',
+      'tap_detect_location': 'Tap to detect GPS location',
+      'passwords_do_not_match': 'Password and Confirm Password do not match.',
+      'invalid_age': 'Enter a valid age (e.g. 24).',
+      'regional_alert_title': 'Location Eye-Health Alert',
+      'regional_alert_loading': 'Checking local humidity & dryness for {area}…',
+      'regional_alert_no_location':
+          'Set or detect your GPS location to get local dryness and humidity eye alerts.',
+      'regional_alert_offline':
+          '{area}: Live weather unavailable right now. Protect your eyes from dryness, dust, and glare.',
+      'regional_alert_dryness':
+          '{area}: Dry air & low humidity ({humidity}%, {temp}°C). Blink regularly, stay hydrated, and protect your eyes from dryness.',
+      'regional_alert_humidity':
+          '{area}: High humidity ({humidity}%, {temp}°C). Protect your eyes from sweat, irritation, and outdoor glare.',
+      'regional_alert_wind':
+          '{area}: Windy conditions ({wind} km/h, humidity {humidity}%). Protect your eyes from dust and avoid rubbing them.',
+      'regional_alert_uv':
+          '{area}: High UV index ({uv}, humidity {humidity}%). Wear UV-protective sunglasses outdoors and rest your eyes.',
+      'regional_alert_balanced':
+          '{area}: Humidity {humidity}%, {temp}°C. Protect your eyes from screen glare and follow the 20-20-20 rule.',
+      'adaptive_applied':
+          'Adaptive display applied: brightness, font size, spacing, and contrast updated.',
+      'reset_standard': 'Reset to standard display',
+      'standard_restored': 'Standard display and brightness restored.',
+      'tap_to_test': 'Tap to open Visual Acuity tests',
+      'back_to_results': 'Back to Results',
     },
     'pa': {
       'welcome': 'ਜੀ ਆਇਆਂ ਨੂੰ',
@@ -957,6 +982,31 @@ class AppStrings {
       'sync_failed': 'سنک میں خرابی — دوبارہ کوشش کریں',
       'account': 'اکاؤنٹ',
       'continue_as': '{name} کے طور پر جاری رکھیں',
+      'tap_detect_location': 'جی پی ایس لوکیشن حاصل کرنے کے لیے ٹیپ کریں',
+      'passwords_do_not_match': 'پاس ورڈ اور تصدیقی پاس ورڈ ایک جیسے نہیں ہیں۔',
+      'invalid_age': 'درست عمر درج کریں (مثلاً 24)۔',
+      'regional_alert_title': 'علاقائی آنکھوں کی صحت کا الرٹ',
+      'regional_alert_loading': '{area} کے لیے نمی اور خشکی کی صورتحال چیک ہو رہی ہے…',
+      'regional_alert_no_location':
+          'اپنے علاقے کی خشکی اور نمی کے الرٹس دیکھنے کے لیے جی پی ایس لوکیشن منتخب کریں۔',
+      'regional_alert_offline':
+          '{area}: اس وقت موسم کی معلومات دستیاب نہیں۔ اپنی آنکھوں کو خشکی، گرد اور تیز روشنی سے بچائیں۔',
+      'regional_alert_dryness':
+          '{area}: خشک ہوا اور کم نمی ({humidity}%, {temp}°C)۔ بار بار پلکیں جھپکائیں، پانی پئیں اور آنکھوں کو خشکی سے بچائیں۔',
+      'regional_alert_humidity':
+          '{area}: زیادہ نمی ({humidity}%, {temp}°C)۔ پسینے، جلن اور تیز روشنی سے آنکھوں کی حفاظت کریں۔',
+      'regional_alert_wind':
+          '{area}: تیز ہوا ({wind} km/h، نمی {humidity}%)۔ باہر نکلتے وقت آنکھوں کو دھول سے بچائیں۔',
+      'regional_alert_uv':
+          '{area}: تیز دھوپ / یو وی ({uv}، نمی {humidity}%)۔ باہر یو وی چشمہ پہنیں اور آنکھوں کو آرام دیں۔',
+      'regional_alert_balanced':
+          '{area}: نمی {humidity}%، درجہ حرارت {temp}°C۔ اسکرین کی چمک سے بچیں اور 20-20-20 اصول اپنائیں۔',
+      'adaptive_applied':
+          'ایڈاپٹیو ڈسپلے لاگو ہو گیا: روشنی، فونٹ سائز، فاصلہ اور کنٹراسٹ اپڈیٹ کر دیے گئے ہیں۔',
+      'reset_standard': 'معیاری ڈسپلے پر واپس جائیں',
+      'standard_restored': 'معیاری ڈسپلے اور روشنی بحال کر دی گئی ہے۔',
+      'tap_to_test': 'بصری جانچ کھولنے کے لیے ٹیپ کریں',
+      'back_to_results': 'نتائج پر واپس جائیں',
     },
   };
 

@@ -12,6 +12,7 @@ import '../../core/theme.dart';
 import '../../core/localization.dart';
 import '../../providers/app_providers.dart';
 import '../../providers/session_sync.dart';
+import '../../services/location_service.dart';
 
 class HospitalPlace {
   HospitalPlace({
@@ -20,6 +21,7 @@ class HospitalPlace {
     required this.latitude,
     required this.longitude,
     required this.phone,
+    this.isEyeCare = false,
   });
 
   final String name;
@@ -27,6 +29,7 @@ class HospitalPlace {
   final double latitude;
   final double longitude;
   final String phone;
+  final bool isEyeCare;
 }
 
 class LocationPickerScreen extends ConsumerStatefulWidget {
@@ -64,6 +67,11 @@ class _LocationPickerScreenState extends ConsumerState<LocationPickerScreen> {
   @override
   void initState() {
     super.initState();
+    final savedLat = ref.read(latitudeProvider);
+    final savedLon = ref.read(longitudeProvider);
+    if (savedLat != null && savedLon != null) {
+      selected = LatLng(savedLat, savedLon);
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) => _detectLocation());
   }
 
@@ -73,30 +81,30 @@ class _LocationPickerScreenState extends ConsumerState<LocationPickerScreen> {
       error = null;
     });
     try {
-      final enabled = await Geolocator.isLocationServiceEnabled();
-      if (!enabled) throw Exception('GPS is disabled');
-      var permission = await Geolocator.checkPermission();
-      if (permission == LocationPermission.denied) {
-        permission = await Geolocator.requestPermission();
-      }
-      if (permission != LocationPermission.whileInUse &&
-          permission != LocationPermission.always) {
-        throw Exception('Location permission is required');
-      }
-      final position = await Geolocator.getCurrentPosition(
-        locationSettings: const LocationSettings(
-          accuracy: LocationAccuracy.high,
-          timeLimit: Duration(seconds: 12),
-        ),
+      final detected = await LocationService.detectCurrentLocation(
+        requestPermission: true,
+        language: ref.read(languageProvider),
       );
       await _setLocation(
-        LatLng(position.latitude, position.longitude),
+        LatLng(detected.latitude, detected.longitude),
         moveMap: true,
       );
+    } on LocationException catch (e) {
+      if (mounted) {
+        final key = switch (e.issue) {
+          LocationIssue.gpsDisabled => 'gps_disabled',
+          LocationIssue.permissionRequired ||
+          LocationIssue.permissionDeniedForever =>
+            'location_permission_required',
+        };
+        setState(() => error = AppStrings.tr(ref.read(languageProvider), key));
+      }
+      await _loadHospitals(selected);
     } catch (e) {
       if (mounted) {
         setState(() => error = _locationError(e));
       }
+      await _loadHospitals(selected);
     } finally {
       if (mounted) setState(() => loading = false);
     }
@@ -110,13 +118,16 @@ class _LocationPickerScreenState extends ConsumerState<LocationPickerScreen> {
       error = null;
     });
     try {
+      final language = ref.read(languageProvider);
+      final acceptLang = language == 'en' ? 'en' : '$language,en;q=0.8';
       final uri = Uri.parse(
         'https://nominatim.openstreetmap.org/search'
-        '?format=json&limit=1&q=${Uri.encodeComponent(query)}',
+        '?format=json&limit=1&q=${Uri.encodeComponent(query)}'
+        '&accept-language=${Uri.encodeQueryComponent(acceptLang)}',
       );
       final response = await http.get(
         uri,
-        headers: const {'User-Agent': 'OcuShield/1.0'},
+        headers: {'User-Agent': 'OcuShield/1.0', 'Accept-Language': acceptLang},
       );
       if (response.statusCode != 200) {
         throw Exception('Location search failed');
@@ -153,79 +164,26 @@ class _LocationPickerScreenState extends ConsumerState<LocationPickerScreen> {
       error = null;
     });
     try {
-      const radius = 8000;
-      final query =
-          '[out:json];('
-          'nwr["amenity"="hospital"](around:$radius,${location.latitude},${location.longitude});'
-          'nwr["healthcare"~"^(clinic|doctor|hospital)\$"]'
-          '["healthcare:speciality"~"(eye|ophthalm)",i]'
-          '(around:$radius,${location.latitude},${location.longitude});'
-          ');out center 30;';
-      final response = await http.post(
-        Uri.parse('https://overpass-api.de/api/interpreter'),
-        headers: const {'Content-Type': 'application/x-www-form-urlencoded'},
-        body: {'data': query},
+      final facilities = await LocationService.findNearbyEyeFacilities(
+        latitude: location.latitude,
+        longitude: location.longitude,
+        language: ref.read(languageProvider),
       );
-      if (response.statusCode != 200) {
-        throw Exception('Could not retrieve nearby hospitals');
-      }
-      final data = jsonDecode(response.body) as Map<String, dynamic>;
-      final elements = (data['elements'] as List<dynamic>? ?? []);
-      final places = <HospitalPlace>[];
-      final seen = <String>{};
-      for (final element in elements) {
-        final map = element as Map<String, dynamic>;
-        final center = map['center'] as Map<String, dynamic>?;
-        final lat = ((map['lat'] ?? center?['lat']) as num?)?.toDouble();
-        final lon = ((map['lon'] ?? center?['lon']) as num?)?.toDouble();
-        if (lat == null || lon == null) continue;
-        final tags = map['tags'] as Map<String, dynamic>? ?? {};
-        final name = tags['name']?.toString().trim() ?? '';
-        final elementId = '${map['type']}:${map['id']}';
-        if (name.isEmpty || !seen.add(elementId)) continue;
-        final address =
-            [
-                  tags['addr:housenumber'],
-                  tags['addr:street'],
-                  tags['addr:suburb'],
-                  tags['addr:city'],
-                  tags['addr:state'],
-                  tags['addr:postcode'],
-                ]
-                .where((value) => value != null && value.toString().isNotEmpty)
-                .map((value) => value.toString())
-                .join(', ');
-        places.add(
-          HospitalPlace(
-            name: name,
-            address: address,
-            latitude: lat,
-            longitude: lon,
-            phone:
-                tags['phone']?.toString() ??
-                tags['contact:phone']?.toString() ??
-                '',
-          ),
-        );
-      }
-      places.sort((a, b) {
-        final da = Geolocator.distanceBetween(
-          location.latitude,
-          location.longitude,
-          a.latitude,
-          a.longitude,
-        );
-        final db = Geolocator.distanceBetween(
-          location.latitude,
-          location.longitude,
-          b.latitude,
-          b.longitude,
-        );
-        return da.compareTo(db);
-      });
+      final places = facilities
+          .map(
+            (f) => HospitalPlace(
+              name: f.name,
+              address: f.address,
+              latitude: f.latitude,
+              longitude: f.longitude,
+              phone: f.phone,
+              isEyeCare: f.isEyeCare,
+            ),
+          )
+          .toList();
       if (mounted && request == hospitalRequest) {
         setState(() {
-          hospitals = places.take(30).toList();
+          hospitals = places;
           error = null;
         });
       }
@@ -241,10 +199,17 @@ class _LocationPickerScreenState extends ConsumerState<LocationPickerScreen> {
   }
 
   Future<void> _confirm() async {
+    setState(() => loading = true);
+    final label = await LocationService.reverseGeocodeLabel(
+      selected.latitude,
+      selected.longitude,
+      language: ref.read(languageProvider),
+    );
     await SessionSync.saveLocation(
       ref,
       latitude: selected.latitude,
       longitude: selected.longitude,
+      label: label,
     );
     if (mounted) Navigator.pop(context);
   }
@@ -379,9 +344,11 @@ class _LocationPickerScreenState extends ConsumerState<LocationPickerScreen> {
                       );
                       return Card(
                         child: ListTile(
-                          leading: const Icon(
+                          leading: Icon(
                             Icons.local_hospital,
-                            color: AppColors.royalBlue,
+                            color: hospital.isEyeCare
+                                ? AppColors.pass
+                                : AppColors.royalBlue,
                           ),
                           title: Text(hospital.name),
                           subtitle: Text(
