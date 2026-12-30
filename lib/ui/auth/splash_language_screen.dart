@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme.dart';
 import '../../core/localization.dart';
 import '../../providers/app_providers.dart';
+import '../../providers/session_sync.dart';
 import '../../services/tts_service.dart';
 
 class SplashLanguageScreen extends ConsumerStatefulWidget {
@@ -20,6 +21,8 @@ class SplashLanguageScreen extends ConsumerStatefulWidget {
 class _SplashLanguageScreenState extends ConsumerState<SplashLanguageScreen> {
   bool speakingWelcome = false;
   bool voicePreparing = true;
+  bool restoringSession = true;
+  bool hasActiveSession = false;
   String? preparedLanguage;
   TtsConfiguration? preparedVoice;
 
@@ -27,6 +30,20 @@ class _SplashLanguageScreenState extends ConsumerState<SplashLanguageScreen> {
   void initState() {
     super.initState();
     unawaited(_prepareVoice(ref.read(languageProvider)));
+    unawaited(_restoreSession());
+  }
+
+  Future<void> _restoreSession() async {
+    try {
+      final restored = await SessionSync.restoreActiveSession(ref);
+      if (mounted) {
+        setState(() => hasActiveSession = restored);
+      }
+    } catch (error, stackTrace) {
+      debugPrint('Session restore skipped: $error\n$stackTrace');
+    } finally {
+      if (mounted) setState(() => restoringSession = false);
+    }
   }
 
   Future<void> _prepareVoice(String language) async {
@@ -190,8 +207,24 @@ class _SplashLanguageScreenState extends ConsumerState<SplashLanguageScreen> {
             ),
             const SizedBox(height: 12),
             FilledButton(
-              onPressed: () => context.go('/login'),
-              child: Text(AppStrings.tr(locale, 'continue')),
+              onPressed: restoringSession
+                  ? null
+                  : () {
+                      if (hasActiveSession) {
+                        context.go(
+                          ref.read(isAdminProvider) ? '/admin' : '/app',
+                        );
+                      } else {
+                        context.go('/login');
+                      }
+                    },
+              child: Text(
+                hasActiveSession
+                    ? AppStrings.format(locale, 'continue_as', {
+                        'name': ref.watch(currentUserNameProvider),
+                      })
+                    : AppStrings.tr(locale, 'continue'),
+              ),
             ),
           ],
         ),

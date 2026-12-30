@@ -251,8 +251,26 @@ class _NearVisionTestScreenState extends ConsumerState<NearVisionTestScreen> {
                   ),
                   const SizedBox(height: 12),
                   FilledButton(
-                    onPressed: () => context.go('/app'),
-                    child: Text(AppStrings.tr(language, 'back_home')),
+                    onPressed: () {
+                      final returnToCaller =
+                          widget.extra is Map &&
+                          (widget.extra! as Map)['returnToCaller'] == true;
+                      if (returnToCaller && context.canPop()) {
+                        context.pop(outcome);
+                      } else {
+                        context.go('/app');
+                      }
+                    },
+                    child: Text(
+                      AppStrings.tr(
+                        language,
+                        (widget.extra is Map &&
+                                (widget.extra! as Map)['returnToCaller'] ==
+                                    true)
+                            ? 'back_to_results'
+                            : 'back_home',
+                      ),
+                    ),
                   ),
                 ],
               ),

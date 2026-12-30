@@ -32,18 +32,32 @@ public class OcuShieldBrightnessHelper {
     }
 
     public void setBrightness(double level) {
-        float clamped = (float) Math.max(0.0, Math.min(1.0, level));
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M &&
-            Settings.System.canWrite(activity)) {
-            Settings.System.putInt(
-                activity.getContentResolver(),
-                Settings.System.SCREEN_BRIGHTNESS,
-                Math.round(clamped * 255.0f));
-        } else {
+        final float windowLevel = level < 0.0
+            ? WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
+            : (float) Math.max(0.05, Math.min(1.0, level));
+
+        activity.runOnUiThread(() -> {
             WindowManager.LayoutParams params =
                 activity.getWindow().getAttributes();
-            params.screenBrightness = clamped;
+            params.screenBrightness = windowLevel;
             activity.getWindow().setAttributes(params);
+        });
+
+        if (windowLevel >= 0.0f &&
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.M &&
+            Settings.System.canWrite(activity)) {
+            try {
+                Settings.System.putInt(
+                    activity.getContentResolver(),
+                    Settings.System.SCREEN_BRIGHTNESS_MODE,
+                    Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL);
+                Settings.System.putInt(
+                    activity.getContentResolver(),
+                    Settings.System.SCREEN_BRIGHTNESS,
+                    Math.round(windowLevel * 255.0f));
+            } catch (Exception ignored) {
+                // Window brightness above still applies to the OcuShield window.
+            }
         }
     }
 }

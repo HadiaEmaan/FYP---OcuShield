@@ -48,9 +48,10 @@ class SectionTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final baseStyle = DefaultTextStyle.of(context).style;
     return Text(
       title,
-      style: const TextStyle(
+      style: baseStyle.copyWith(
         color: AppColors.navy,
         fontSize: 18,
         fontWeight: FontWeight.w800,

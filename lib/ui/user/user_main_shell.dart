@@ -1,5 +1,4 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -8,10 +7,12 @@ import 'package:intl/intl.dart';
 import '../../core/theme.dart';
 import '../../core/localization.dart';
 import '../../providers/app_providers.dart';
+import '../../providers/session_sync.dart';
+import '../../services/firebase_bootstrap.dart';
+import '../../services/location_service.dart';
 import '../../services/tts_service.dart';
 import '../../services/screening_classification.dart';
 import '../../services/notification_service.dart';
-import '../../services/ai_bridge.dart';
 import '../widgets.dart';
 import 'vision_test_selector.dart';
 
@@ -36,6 +37,7 @@ class _UserMainShellState extends ConsumerState<UserMainShell> {
       _ProfileScreen(),
     ];
     return Scaffold(
+      resizeToAvoidBottomInset: false,
       body: SafeArea(child: pages[index]),
       floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
       floatingActionButton: FloatingActionButton(
@@ -91,6 +93,8 @@ class _UserMainShellState extends ConsumerState<UserMainShell> {
             Icon(icon, color: active ? AppColors.royalBlue : AppColors.caption),
             Text(
               label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 color: active ? AppColors.royalBlue : AppColors.caption,
                 fontSize: 11,
@@ -211,23 +215,7 @@ class _HomeScreen extends ConsumerWidget {
         ),
         if (alerts) ...[
           const SizedBox(height: 12),
-          OcuCard(
-            child: Row(
-              children: [
-                const Icon(
-                  Icons.warning_amber_rounded,
-                  color: AppColors.warning,
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    AppStrings.tr(language, 'break_tip'),
-                    style: const TextStyle(height: 1.35),
-                  ),
-                ),
-              ],
-            ),
-          ),
+          const _RegionalEyeAlertCard(),
         ],
         const SizedBox(height: 12),
         OcuCard(
@@ -249,11 +237,13 @@ class _HomeScreen extends ConsumerWidget {
                       enabled: enabled,
                       language: language,
                     );
-                    await ref
-                        .read(preferencesProvider)
-                        .setBool('breakReminderEnabled', enabled);
-                    ref.read(breakReminderEnabledProvider.notifier).state =
-                        enabled;
+                    await SessionSync.saveBoolSetting(
+                      ref,
+                      provider: breakReminderEnabledProvider,
+                      prefsKey: 'breakReminderEnabled',
+                      cloudField: 'breakReminderEnabled',
+                      value: enabled,
+                    );
                     if (context.mounted) {
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
@@ -401,6 +391,7 @@ class _HistoryScreenState extends ConsumerState<_HistoryScreen> {
   Widget build(BuildContext context) {
     final filters = ['All', 'Left Eye', 'Right Eye'];
     final records = ref.watch(scanHistoryProvider);
+    final syncStatus = ref.watch(syncStatusProvider);
     final language = ref.watch(languageProvider);
     final filtered = filter == 'All'
         ? records
@@ -410,147 +401,179 @@ class _HistoryScreenState extends ConsumerState<_HistoryScreen> {
         .toList()
         .reversed
         .toList();
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        Text(
-          AppStrings.tr(language, 'scan_history'),
-          style: const TextStyle(
-            color: AppColors.navy,
-            fontSize: 24,
-            fontWeight: FontWeight.w900,
-          ),
-        ),
-        const SizedBox(height: 12),
-        Wrap(
-          spacing: 8,
-          children: filters
-              .map(
-                (item) => ChoiceChip(
-                  label: Text(
-                    AppStrings.tr(
-                      language,
-                      item == 'All'
-                          ? 'all'
-                          : item == 'Left Eye'
-                          ? 'left_eye'
-                          : 'right_eye',
-                    ),
+    return RefreshIndicator(
+      onRefresh: () => ref.read(scanHistoryProvider.notifier).syncNow(),
+      child: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  AppStrings.tr(language, 'scan_history'),
+                  style: const TextStyle(
+                    color: AppColors.navy,
+                    fontSize: 24,
+                    fontWeight: FontWeight.w900,
                   ),
-                  selected: filter == item,
-                  selectedColor: AppColors.royalBlue,
-                  labelStyle: TextStyle(
-                    color: filter == item ? Colors.white : AppColors.navy,
-                  ),
-                  onSelected: (_) => setState(() => filter = item),
                 ),
-              )
-              .toList(),
-        ),
-        const SizedBox(height: 12),
-        if (filtered.isEmpty)
-          OcuCard(
-            child: Text(
-              AppStrings.tr(language, 'no_history'),
-              style: TextStyle(color: AppColors.caption),
-            ),
+              ),
+              if (FirebaseBootstrap.live)
+                _SyncStatusBadge(
+                  status: syncStatus,
+                  language: language,
+                  onSync: () =>
+                      ref.read(scanHistoryProvider.notifier).syncNow(),
+                ),
+            ],
           ),
-        if (chartRecords.length > 1)
-          OcuCard(
-            child: SizedBox(
-              height: 220,
-              child: LineChart(
-                LineChartData(
-                  minY: 0,
-                  maxY: 1,
-                  maxX: (chartRecords.length - 1).toDouble(),
-                  titlesData: FlTitlesData(
-                    leftTitles: AxisTitles(
-                      sideTitles: SideTitles(
-                        showTitles: true,
-                        reservedSize: 36,
-                        interval: .5,
-                        getTitlesWidget: (value, meta) => Text(
-                          '${(value * 100).round()}%',
-                          style: const TextStyle(fontSize: 9),
-                        ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            children: filters
+                .map(
+                  (item) => ChoiceChip(
+                    label: Text(
+                      AppStrings.tr(
+                        language,
+                        item == 'All'
+                            ? 'all'
+                            : item == 'Left Eye'
+                            ? 'left_eye'
+                            : 'right_eye',
                       ),
                     ),
-                    rightTitles: const AxisTitles(
-                      sideTitles: SideTitles(showTitles: false),
+                    selected: filter == item,
+                    selectedColor: AppColors.royalBlue,
+                    labelStyle: TextStyle(
+                      color: filter == item ? Colors.white : AppColors.navy,
                     ),
-                    topTitles: const AxisTitles(
-                      sideTitles: SideTitles(showTitles: false),
-                    ),
-                    bottomTitles: AxisTitles(
-                      sideTitles: SideTitles(
-                        showTitles: true,
-                        reservedSize: 34,
-                        getTitlesWidget: (value, meta) {
-                          final index = value.toInt();
-                          if (index < 0 || index >= chartRecords.length) {
-                            return const SizedBox.shrink();
-                          }
-                          final date = chartRecords[index].dateTime;
-                          return Text(
-                            '${date.day}/${date.month}',
+                    onSelected: (_) => setState(() => filter = item),
+                  ),
+                )
+                .toList(),
+          ),
+          const SizedBox(height: 12),
+          if (filtered.isEmpty)
+            OcuCard(
+              child: Text(
+                AppStrings.tr(language, 'no_history'),
+                style: TextStyle(color: AppColors.caption),
+              ),
+            ),
+          if (chartRecords.length > 1)
+            OcuCard(
+              child: SizedBox(
+                height: 220,
+                child: LineChart(
+                  LineChartData(
+                    minY: 0,
+                    maxY: 1,
+                    maxX: (chartRecords.length - 1).toDouble(),
+                    titlesData: FlTitlesData(
+                      leftTitles: AxisTitles(
+                        sideTitles: SideTitles(
+                          showTitles: true,
+                          reservedSize: 36,
+                          interval: .5,
+                          getTitlesWidget: (value, meta) => Text(
+                            '${(value * 100).round()}%',
                             style: const TextStyle(fontSize: 9),
-                          );
-                        },
+                          ),
+                        ),
+                      ),
+                      rightTitles: const AxisTitles(
+                        sideTitles: SideTitles(showTitles: false),
+                      ),
+                      topTitles: const AxisTitles(
+                        sideTitles: SideTitles(showTitles: false),
+                      ),
+                      bottomTitles: AxisTitles(
+                        sideTitles: SideTitles(
+                          showTitles: true,
+                          reservedSize: 34,
+                          getTitlesWidget: (value, meta) {
+                            final index = value.toInt();
+                            if (index < 0 || index >= chartRecords.length) {
+                              return const SizedBox.shrink();
+                            }
+                            final date = chartRecords[index].dateTime;
+                            return Text(
+                              '${date.day}/${date.month}',
+                              style: const TextStyle(fontSize: 9),
+                            );
+                          },
+                        ),
                       ),
                     ),
+                    borderData: FlBorderData(show: false),
+                    gridData: const FlGridData(show: true),
+                    lineBarsData: [
+                      for (final eye in ['Left Eye', 'Right Eye'])
+                        if (filter == 'All' || filter == eye)
+                          LineChartBarData(
+                            spots: [
+                              for (var i = 0; i < chartRecords.length; i++)
+                                if (chartRecords[i].eye == eye)
+                                  FlSpot(i.toDouble(), chartRecords[i].score!),
+                            ],
+                            isCurved: false,
+                            color: eye == 'Left Eye'
+                                ? AppColors.royalBlue
+                                : AppColors.warning,
+                            barWidth: 3,
+                            dotData: const FlDotData(show: true),
+                          ),
+                    ],
                   ),
-                  borderData: FlBorderData(show: false),
-                  gridData: const FlGridData(show: true),
-                  lineBarsData: [
-                    for (final eye in ['Left Eye', 'Right Eye'])
-                      if (filter == 'All' || filter == eye)
-                        LineChartBarData(
-                          spots: [
-                            for (var i = 0; i < chartRecords.length; i++)
-                              if (chartRecords[i].eye == eye)
-                                FlSpot(i.toDouble(), chartRecords[i].score!),
-                          ],
-                          isCurved: false,
-                          color: eye == 'Left Eye'
-                              ? AppColors.royalBlue
-                              : AppColors.warning,
-                          barWidth: 3,
-                          dotData: const FlDotData(show: true),
-                        ),
-                  ],
                 ),
               ),
             ),
-          ),
-        if (chartRecords.length > 1) const SizedBox(height: 12),
-        if (filtered.isNotEmpty)
-          ...filtered.map(
-            (record) => Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: OcuCard(
-                child: ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(
-                    '${DateFormat('yyyy-MM-dd HH:mm').format(record.dateTime)} • ${AppStrings.tr(language, _eyeKey(record.eye))}',
-                    style: const TextStyle(
-                      color: AppColors.navy,
-                      fontWeight: FontWeight.w800,
+          if (chartRecords.length > 1) const SizedBox(height: 12),
+          if (filtered.isNotEmpty)
+            ...filtered.map(
+              (record) => Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: OcuCard(
+                  child: ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(
+                      '${DateFormat('yyyy-MM-dd HH:mm').format(record.dateTime)} • ${AppStrings.tr(language, _eyeKey(record.eye))}',
+                      style: const TextStyle(
+                        color: AppColors.navy,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
+                    subtitle: Text(
+                      '${_testTypeLabel(record.testType, language)} • ${AppStrings.tr(language, record.status == 'completed' ? 'scan_status_completed' : 'scan_status_failed')}\n${record.result} • ${record.measurement}',
+                    ),
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (FirebaseBootstrap.live)
+                          Icon(
+                            record.synced
+                                ? Icons.cloud_done_outlined
+                                : Icons.cloud_upload_outlined,
+                            size: 18,
+                            color: record.synced
+                                ? AppColors.pass
+                                : AppColors.warning,
+                          ),
+                        const SizedBox(width: 4),
+                        const Icon(
+                          Icons.chevron_right,
+                          color: AppColors.royalBlue,
+                        ),
+                      ],
+                    ),
+                    onTap: () => _showHistoryRecord(context, record, language),
                   ),
-                  subtitle: Text(
-                    '${_testTypeLabel(record.testType, language)} • ${AppStrings.tr(language, record.status == 'completed' ? 'scan_status_completed' : 'scan_status_failed')}\n${record.result} • ${record.measurement}',
-                  ),
-                  trailing: const Icon(
-                    Icons.chevron_right,
-                    color: AppColors.royalBlue,
-                  ),
-                  onTap: () => _showHistoryRecord(context, record, language),
                 ),
               ),
             ),
-          ),
-      ],
+        ],
+      ),
     );
   }
 
@@ -755,6 +778,54 @@ class _ProfileScreen extends ConsumerWidget {
           ),
         ),
         const SizedBox(height: 12),
+        OcuCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  const Icon(Icons.cloud_sync, color: AppColors.royalBlue),
+                  const SizedBox(width: 8),
+                  SectionTitle(AppStrings.tr(language, 'account')),
+                  const Spacer(),
+                  if (FirebaseBootstrap.live)
+                    _SyncStatusBadge(
+                      status: ref.watch(syncStatusProvider),
+                      language: language,
+                      onSync: () =>
+                          ref.read(scanHistoryProvider.notifier).syncNow(),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Text(
+                ref.watch(currentUserNameProvider),
+                style: const TextStyle(
+                  color: AppColors.navy,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              if (ref.watch(currentUserEmailProvider).isNotEmpty)
+                Text(
+                  ref.watch(currentUserEmailProvider),
+                  style: const TextStyle(
+                    color: AppColors.caption,
+                    fontSize: 12,
+                  ),
+                ),
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                onPressed:
+                    ref.watch(syncStatusProvider).phase == SyncPhase.syncing
+                    ? null
+                    : () => ref.read(scanHistoryProvider.notifier).syncNow(),
+                icon: const Icon(Icons.sync),
+                label: Text(AppStrings.tr(language, 'sync_now')),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
         LayoutBuilder(
           builder: (context, constraints) {
             final languageCard = OcuCard(
@@ -876,9 +947,54 @@ class _ProfileScreen extends ConsumerWidget {
                 ],
               ),
               const SizedBox(height: 8),
-              TextButton(
-                onPressed: () => _showAdaptiveDialog(context, ref),
-                child: Text(AppStrings.tr(language, 'adaptive_display_button')),
+              Wrap(
+                spacing: 8,
+                runSpacing: 4,
+                children: [
+                  TextButton(
+                    onPressed: () => _showAdaptiveDialog(context, ref),
+                    child: Text(
+                      AppStrings.tr(language, 'adaptive_display_button'),
+                    ),
+                  ),
+                  if (ref.watch(displaySettingsProvider).relaxed ||
+                      ref.watch(displaySettingsProvider).highContrast ||
+                      ref.watch(displaySettingsProvider).brightness != null)
+                    TextButton(
+                      onPressed: () async {
+                        try {
+                          await SessionSync.resetStandardDisplay(ref);
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  AppStrings.tr(
+                                    ref.read(languageProvider),
+                                    'standard_restored',
+                                  ),
+                                ),
+                              ),
+                            );
+                          }
+                        } catch (error) {
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  AppStrings.format(
+                                    ref.read(languageProvider),
+                                    'brightness_failed',
+                                    {'error': error.toString()},
+                                  ),
+                                ),
+                              ),
+                            );
+                          }
+                        }
+                      },
+                      child: Text(AppStrings.tr(language, 'reset_standard')),
+                    ),
+                ],
               ),
             ],
           ),
@@ -1052,8 +1168,13 @@ class _ProfileScreen extends ConsumerWidget {
                 title: Text(AppStrings.tr(language, 'auto_speak_diagnosis')),
                 value: autoSpeak,
                 activeThumbColor: AppColors.royalBlue,
-                onChanged: (value) =>
-                    ref.read(autoSpeakProvider.notifier).state = value,
+                onChanged: (value) => SessionSync.saveBoolSetting(
+                  ref,
+                  provider: autoSpeakProvider,
+                  prefsKey: 'autoSpeak',
+                  cloudField: 'autoSpeak',
+                  value: value,
+                ),
               ),
               OutlinedButton.icon(
                 onPressed: () async {
@@ -1104,7 +1225,59 @@ class _ProfileScreen extends ConsumerWidget {
                 contentPadding: EdgeInsets.zero,
                 title: Text(AppStrings.tr(language, 'default_location')),
                 subtitle: Text(ref.watch(cityProvider)),
-                trailing: const Icon(Icons.chevron_right),
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    IconButton(
+                      tooltip: AppStrings.tr(language, 'use_current_location'),
+                      icon: const Icon(
+                        Icons.my_location,
+                        color: AppColors.royalBlue,
+                      ),
+                      onPressed: () async {
+                        try {
+                          final detected =
+                              await LocationService.detectCurrentLocation(
+                                requestPermission: true,
+                                language: language,
+                              );
+                          await SessionSync.saveLocation(
+                            ref,
+                            latitude: detected.latitude,
+                            longitude: detected.longitude,
+                            label: detected.label,
+                          );
+                        } on LocationException catch (error) {
+                          if (!context.mounted) return;
+                          final key = switch (error.issue) {
+                            LocationIssue.gpsDisabled => 'gps_disabled',
+                            LocationIssue.permissionRequired ||
+                            LocationIssue.permissionDeniedForever =>
+                              'location_permission_required',
+                          };
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(AppStrings.tr(language, key)),
+                            ),
+                          );
+                        } catch (_) {
+                          if (!context.mounted) return;
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                AppStrings.tr(
+                                  language,
+                                  'location_search_failed',
+                                ),
+                              ),
+                            ),
+                          );
+                        }
+                      },
+                    ),
+                    const Icon(Icons.chevron_right),
+                  ],
+                ),
                 onTap: () => _pickCity(context, ref),
               ),
               SwitchListTile(
@@ -1112,8 +1285,13 @@ class _ProfileScreen extends ConsumerWidget {
                 title: Text(AppStrings.tr(language, 'photo_framing_guide')),
                 value: framing,
                 activeThumbColor: AppColors.royalBlue,
-                onChanged: (value) =>
-                    ref.read(framingGuideProvider.notifier).state = value,
+                onChanged: (value) => SessionSync.saveBoolSetting(
+                  ref,
+                  provider: framingGuideProvider,
+                  prefsKey: 'framingGuide',
+                  cloudField: 'framingGuide',
+                  value: value,
+                ),
               ),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
@@ -1121,8 +1299,13 @@ class _ProfileScreen extends ConsumerWidget {
                 subtitle: Text(AppStrings.tr(language, 'regional_alerts_desc')),
                 value: alerts,
                 activeThumbColor: AppColors.royalBlue,
-                onChanged: (value) =>
-                    ref.read(alertsEnabledProvider.notifier).state = value,
+                onChanged: (value) => SessionSync.saveBoolSetting(
+                  ref,
+                  provider: alertsEnabledProvider,
+                  prefsKey: 'alertsEnabled',
+                  cloudField: 'alertsEnabled',
+                  value: value,
+                ),
               ),
             ],
           ),
@@ -1163,16 +1346,7 @@ class _ProfileScreen extends ConsumerWidget {
               const SizedBox(height: 8),
               OutlinedButton(
                 onPressed: () async {
-                  await FirebaseAuth.instance.signOut();
-                  await ref.read(scanHistoryProvider.notifier).activateUser('');
-                  await ref
-                      .read(preferencesProvider)
-                      .remove('current_user_email');
-                  await ref
-                      .read(preferencesProvider)
-                      .remove('current_user_name');
-                  ref.read(currentUserIdProvider.notifier).state = '';
-                  ref.read(currentUserNameProvider.notifier).state = '';
+                  await SessionSync.signOut(ref);
                   if (context.mounted) context.go('/login');
                 },
                 style: OutlinedButton.styleFrom(
@@ -1206,24 +1380,45 @@ class _ProfileScreen extends ConsumerWidget {
   }
 
   void _showAdaptiveDialog(BuildContext context, WidgetRef ref) {
+    final language = ref.read(languageProvider);
     showDialog<void>(
       context: context,
       builder: (_) => AlertDialog(
-        title: Text(
-          AppStrings.tr(ref.read(languageProvider), 'adaptive_display'),
-        ),
-        content: Text(
-          AppStrings.tr(ref.read(languageProvider), 'adaptive_display_desc'),
+        title: Text(AppStrings.tr(language, 'adaptive_display')),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(AppStrings.tr(language, 'adaptive_display_desc')),
+            const SizedBox(height: 8),
+            Text(AppStrings.tr(language, 'font_adjust')),
+            Text(AppStrings.tr(language, 'spacing_adjust')),
+            Text(AppStrings.tr(language, 'contrast_adjust')),
+            Text(AppStrings.tr(language, 'brightness_adjust')),
+          ],
         ),
         actions: [
           TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(AppStrings.tr(language, 'keep_current')),
+          ),
+          FilledButton(
             onPressed: () async {
               try {
-                await AiBridge.setScreenBrightness(0.62);
-                await ref
-                    .read(displaySettingsProvider.notifier)
-                    .apply(fontScale: 1.18, relaxed: true, highContrast: true);
-                if (context.mounted) Navigator.pop(context);
+                await SessionSync.applyApprovedAdaptiveDisplay(ref);
+                if (context.mounted) {
+                  Navigator.pop(context);
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        AppStrings.tr(
+                          ref.read(languageProvider),
+                          'adaptive_applied',
+                        ),
+                      ),
+                    ),
+                  );
+                }
               } catch (error) {
                 if (context.mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
@@ -1240,12 +1435,198 @@ class _ProfileScreen extends ConsumerWidget {
                 }
               }
             },
-            child: Text(
-              AppStrings.tr(ref.read(languageProvider), 'approve_apply'),
-            ),
+            child: Text(AppStrings.tr(language, 'approve_apply')),
           ),
         ],
       ),
+    );
+  }
+}
+
+class _SyncStatusBadge extends StatelessWidget {
+  const _SyncStatusBadge({
+    required this.status,
+    required this.language,
+    required this.onSync,
+  });
+
+  final SyncStatusState status;
+  final String language;
+  final VoidCallback onSync;
+
+  @override
+  Widget build(BuildContext context) {
+    final (String label, Color color) = switch (status.phase) {
+      SyncPhase.syncing => (AppStrings.tr(language, 'syncing'), AppColors.sky),
+      SyncPhase.synced => (AppStrings.tr(language, 'synced'), AppColors.pass),
+      SyncPhase.pending => (
+        AppStrings.format(language, 'sync_pending', {
+          'count': status.pendingCount.toString(),
+        }),
+        AppColors.warning,
+      ),
+      SyncPhase.error => (
+        AppStrings.tr(language, 'sync_failed'),
+        AppColors.severe,
+      ),
+      SyncPhase.idle => (
+        AppStrings.tr(language, 'cloud_sync'),
+        AppColors.caption,
+      ),
+    };
+
+    return InkWell(
+      onTap: status.phase == SyncPhase.syncing ? null : onSync,
+      borderRadius: BorderRadius.circular(16),
+      child: StatusChip(label, color: color),
+    );
+  }
+}
+
+class _RegionalEyeAlertCard extends ConsumerWidget {
+  const _RegionalEyeAlertCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final language = ref.watch(languageProvider);
+    final area = ref.watch(cityProvider);
+    final lat = ref.watch(latitudeProvider);
+    final lon = ref.watch(longitudeProvider);
+
+    if (lat == null || lon == null) {
+      return OcuCard(
+        child: Row(
+          children: [
+            const Icon(Icons.location_off_outlined, color: AppColors.warning),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                AppStrings.tr(language, 'regional_alert_no_location'),
+                style: const TextStyle(height: 1.35),
+              ),
+            ),
+            IconButton(
+              tooltip: AppStrings.tr(language, 'use_current_location'),
+              icon: const Icon(Icons.my_location, color: AppColors.royalBlue),
+              onPressed: () => context.push('/location'),
+            ),
+          ],
+        ),
+      );
+    }
+
+    final advisoryAsync = ref.watch(regionalAdvisoryProvider);
+    return advisoryAsync.when(
+      loading: () => OcuCard(
+        child: Row(
+          children: [
+            const SizedBox(
+              width: 20,
+              height: 20,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                AppStrings.format(language, 'regional_alert_loading', {
+                  'area': area,
+                }),
+                style: const TextStyle(height: 1.35),
+              ),
+            ),
+          ],
+        ),
+      ),
+      error: (_, _) => OcuCard(
+        child: Row(
+          children: [
+            const Icon(Icons.warning_amber_rounded, color: AppColors.warning),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                AppStrings.format(language, 'regional_alert_offline', {
+                  'area': area,
+                }),
+                style: const TextStyle(height: 1.35),
+              ),
+            ),
+            IconButton(
+              tooltip: AppStrings.tr(language, 'sync_now'),
+              icon: const Icon(Icons.refresh, color: AppColors.royalBlue),
+              onPressed: () => ref.invalidate(regionalAdvisoryProvider),
+            ),
+          ],
+        ),
+      ),
+      data: (advisory) {
+        if (advisory == null) return const SizedBox.shrink();
+        final (
+          IconData icon,
+          Color color,
+          String key,
+        ) = switch (advisory.condition) {
+          EnvironmentalCondition.dryness => (
+            Icons.water_drop_outlined,
+            AppColors.warning,
+            'regional_alert_dryness',
+          ),
+          EnvironmentalCondition.highHumidity => (
+            Icons.grain,
+            AppColors.sky,
+            'regional_alert_humidity',
+          ),
+          EnvironmentalCondition.windyDust => (
+            Icons.air,
+            AppColors.warning,
+            'regional_alert_wind',
+          ),
+          EnvironmentalCondition.highUv => (
+            Icons.wb_sunny_outlined,
+            AppColors.severe,
+            'regional_alert_uv',
+          ),
+          EnvironmentalCondition.balanced => (
+            Icons.shield_outlined,
+            AppColors.pass,
+            'regional_alert_balanced',
+          ),
+        };
+        final message = AppStrings.format(language, key, {
+          'area': advisory.areaLabel,
+          'humidity': advisory.humidityPercent.toString(),
+          'temp': advisory.temperatureC.toStringAsFixed(0),
+          'wind': advisory.windSpeedKmh.toStringAsFixed(0),
+          'uv': advisory.uvIndex.toStringAsFixed(1),
+        });
+        return OcuCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(icon, color: color),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      AppStrings.tr(language, 'regional_alert_title'),
+                      style: const TextStyle(
+                        color: AppColors.navy,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                  StatusChip(
+                    '${advisory.humidityPercent}% · ${advisory.temperatureC.toStringAsFixed(0)}°C',
+                    color: color,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Text(message, style: const TextStyle(height: 1.4)),
+            ],
+          ),
+        );
+      },
     );
   }
 }

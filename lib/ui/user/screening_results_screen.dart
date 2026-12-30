@@ -5,10 +5,11 @@ import 'package:go_router/go_router.dart';
 import '../../core/localization.dart';
 import '../../core/theme.dart';
 import '../../providers/app_providers.dart';
+import '../../providers/session_sync.dart';
 import '../../services/tts_service.dart';
 import '../../services/screening_classification.dart';
-import '../../services/ai_bridge.dart';
 import '../widgets.dart';
+import 'vision_test_selector.dart';
 
 class ScreeningResultsScreen extends ConsumerStatefulWidget {
   const ScreeningResultsScreen({super.key, this.extra});
@@ -24,6 +25,7 @@ class _ScreeningResultsScreenState
   bool paused = false;
   late String leftResult;
   late String rightResult;
+  late final DateTime _openedAt = DateTime.now();
 
   @override
   void initState() {
@@ -65,9 +67,32 @@ class _ScreeningResultsScreenState
     final language = ref.watch(languageProvider);
     final left = leftResult;
     final right = rightResult;
-    final acuity =
-        extra['acuity']?.toString() ??
-        AppStrings.tr(language, 'scan_result_not_measured');
+    final records = ref.watch(scanHistoryProvider);
+    final sessionAcuityRecords = records
+        .where(
+          (r) =>
+              (r.testType == 'Tumbling E' || r.testType == 'Near Vision') &&
+              !r.dateTime.isBefore(_openedAt),
+        )
+        .toList();
+    final String acuity;
+    final bool acuityMeasured;
+    if (sessionAcuityRecords.isNotEmpty) {
+      final latest = sessionAcuityRecords.first;
+      final eyeTag = AppStrings.tr(
+        language,
+        latest.eye == 'Left Eye' ? 'left_eye' : 'right_eye',
+      );
+      acuity = '$eyeTag: ${latest.result}';
+      acuityMeasured = true;
+    } else if (extra['acuity'] != null &&
+        extra['acuity'].toString().trim().isNotEmpty) {
+      acuity = extra['acuity'].toString();
+      acuityMeasured = true;
+    } else {
+      acuity = AppStrings.tr(language, 'scan_result_not_measured');
+      acuityMeasured = false;
+    }
     final needsAdvisory = [left, right].any(
       (value) =>
           ScreeningClassifier.fromModelLabel(value) ==
@@ -99,20 +124,54 @@ class _ScreeningResultsScreenState
             ],
           ),
           const SizedBox(height: 12),
-          OcuCard(
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                SectionTitle(AppStrings.tr(language, 'visual_acuity')),
-                Text(
-                  acuity,
-                  style: const TextStyle(
-                    color: AppColors.royalBlue,
-                    fontSize: 22,
-                    fontWeight: FontWeight.w900,
-                  ),
+          Card(
+            child: InkWell(
+              borderRadius: BorderRadius.circular(16),
+              onTap: () =>
+                  showVisionTestSelection(context, ref, returnToCaller: true),
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Expanded(
+                          child: SectionTitle(
+                            AppStrings.tr(language, 'visual_acuity'),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        StatusChip(
+                          acuityMeasured
+                              ? acuity
+                              : AppStrings.tr(
+                                  language,
+                                  'scan_result_not_measured',
+                                ),
+                          color: acuityMeasured
+                              ? AppColors.royalBlue
+                              : AppColors.warning,
+                        ),
+                        const SizedBox(width: 4),
+                        const Icon(
+                          Icons.chevron_right,
+                          color: AppColors.royalBlue,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      AppStrings.tr(language, 'tap_to_test'),
+                      style: const TextStyle(
+                        color: AppColors.caption,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
                 ),
-              ],
+              ),
             ),
           ),
           const SizedBox(height: 12),
@@ -270,11 +329,20 @@ class _ScreeningResultsScreenState
           FilledButton(
             onPressed: () async {
               try {
-                await AiBridge.setScreenBrightness(0.62);
-                await ref
-                    .read(displaySettingsProvider.notifier)
-                    .apply(fontScale: 1.18, relaxed: true, highContrast: true);
-                if (context.mounted) Navigator.pop(context);
+                await SessionSync.applyApprovedAdaptiveDisplay(ref);
+                if (context.mounted) {
+                  Navigator.pop(context);
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        AppStrings.tr(
+                          ref.read(languageProvider),
+                          'adaptive_applied',
+                        ),
+                      ),
+                    ),
+                  );
+                }
               } catch (error) {
                 if (context.mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
